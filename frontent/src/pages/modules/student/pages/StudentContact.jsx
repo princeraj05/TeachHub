@@ -39,14 +39,14 @@ function StudentContact() {
         <div className="flex items-center gap-3.5 max-w-xl">
           <button 
             onClick={() => navigate(-1)} 
-            className="w-10 h-10 rounded-full bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-350 hover:border-slate-350 dark:hover:border-white/15 flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-sm"
+            className="w-10 h-10 rounded-full bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/15 flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-sm"
           >
             <FaArrowLeft className="text-xs" />
           </button>
           <div>
             <p className="text-[10px] font-black uppercase tracking-widest text-[#7C3AED] dark:text-[#A78BFA]">CONTACT</p>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5">Contact Us</h2>
-            <p className="text-xs text-slate-450 dark:text-slate-400 font-semibold mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 leading-relaxed">
               We're here to help! Reach out to us for any queries, feedback or support.
             </p>
           </div>
@@ -78,13 +78,13 @@ function StudentContact() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 select-none">
         
         {/* Card 1: Call Us */}
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2.5xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
+        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
           <div className="flex flex-col items-center">
             <div className="w-10 h-10 rounded-full bg-purple-500/10 text-purple-500 border border-purple-500/20 flex items-center justify-center shrink-0">
               <FaPhone className="text-sm" />
             </div>
             <h4 className="text-xs font-black text-slate-805 dark:text-white mt-3">Call Us</h4>
-            <p className="text-[9px] text-slate-450 dark:text-slate-400 font-semibold mt-1">Speak directly with our support team.</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Speak directly with our support team.</p>
           </div>
           <div className="w-full">
             <span className="block text-[11px] font-black text-[#7C3AED] dark:text-[#A78BFA] mb-3">+91 12345 67890</span>
@@ -92,62 +92,62 @@ function StudentContact() {
               href="tel:+911234567890"
               className="w-full bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 border border-purple-500/20 text-[#7C3AED] dark:text-[#38BDF8] text-[10px] font-black py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <FaPhone className="text-[9px]" /> Call Now
+              <FaPhone className="text-[11px]" /> Call Now
             </a>
           </div>
         </div>
 
         {/* Card 2: Email Us */}
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2.5xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
+        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
           <div className="flex flex-col items-center">
             <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center shrink-0">
               <FaEnvelope className="text-sm" />
             </div>
             <h4 className="text-xs font-black text-slate-805 dark:text-white mt-3">Email Us</h4>
-            <p className="text-[9px] text-slate-450 dark:text-slate-400 font-semibold mt-1">Drop us an email anytime.</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Drop us an email anytime.</p>
           </div>
           <div className="w-full">
-            <span className="block text-[10px] font-black text-blue-555 truncate mb-3 px-1">support@teachhub.in</span>
+            <span className="block text-[10px] font-black text-blue-600 truncate mb-3 px-1">support@teachhub.in</span>
             <a 
               href="mailto:support@teachhub.in"
               className="w-full bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 border border-blue-500/20 text-blue-500 dark:text-[#38BDF8] text-[10px] font-black py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <FaEnvelope className="text-[9px]" /> Send Email
+              <FaEnvelope className="text-[11px]" /> Send Email
             </a>
           </div>
         </div>
 
         {/* Card 3: Live Chat */}
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2.5xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
+        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
           <div className="flex flex-col items-center">
             <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shrink-0">
               <FaComments className="text-sm" />
             </div>
-            <h4 className="text-xs font-black text-slate-850 dark:text-white mt-3">Live Chat</h4>
-            <p className="text-[9px] text-slate-450 dark:text-slate-400 font-semibold mt-1">Chat with our support team in real-time.</p>
+            <h4 className="text-xs font-black text-slate-800 dark:text-white mt-3">Live Chat</h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Chat with our support team in real-time.</p>
           </div>
           <div className="w-full">
-            <span className="block text-[10px] font-black text-green-555 mb-3">● Available Now</span>
+            <span className="block text-[10px] font-black text-green-600 mb-3">● Available Now</span>
             <button 
               onClick={() => navigate("/student/support")}
               className="w-full bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 border border-emerald-500/20 text-green-600 dark:text-green-400 text-[10px] font-black py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <FaComments className="text-[9px]" /> Start Chat
+              <FaComments className="text-[11px]" /> Start Chat
             </button>
           </div>
         </div>
 
         {/* Card 4: Support Hours */}
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2.5xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
+        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] p-5 rounded-2xl flex flex-col justify-between items-center text-center shadow-sm relative h-56">
           <div className="flex flex-col items-center">
             <div className="w-10 h-10 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
               <FaClock className="text-sm" />
             </div>
-            <h4 className="text-xs font-black text-slate-850 dark:text-white mt-3">Support Hours</h4>
-            <p className="text-[9px] text-slate-450 dark:text-slate-400 font-semibold mt-1">We're available to help you.</p>
+            <h4 className="text-xs font-black text-slate-800 dark:text-white mt-3">Support Hours</h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">We're available to help you.</p>
           </div>
           <div className="w-full pt-1.5">
-            <span className="block text-[10px] font-bold text-slate-450 dark:text-slate-400">Mon - Sat</span>
+            <span className="block text-[10px] font-bold text-slate-500 dark:text-slate-400">Mon - Sat</span>
             <span className="block text-[10px] font-black text-amber-500 mt-0.5 mb-2.5">9:00 AM - 6:00 PM</span>
           </div>
         </div>
@@ -179,7 +179,7 @@ function StudentContact() {
               </div>
               <div>
                 <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">General Enquiries</h4>
-                <p className="text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-0.5">Have a question? We're here to help.</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Have a question? We're here to help.</p>
               </div>
             </div>
             <span className="text-slate-400 group-hover:translate-x-0.5 transition">&gt;</span>
@@ -195,7 +195,7 @@ function StudentContact() {
               </div>
               <div>
                 <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Technical Support</h4>
-                <p className="text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-0.5">Facing an issue? Get technical assistance.</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Facing an issue? Get technical assistance.</p>
               </div>
             </div>
             <span className="text-slate-400 group-hover:translate-x-0.5 transition">&gt;</span>
@@ -211,7 +211,7 @@ function StudentContact() {
               </div>
               <div>
                 <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Account & Access</h4>
-                <p className="text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-0.5">Need help with your account or login?</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Need help with your account or login?</p>
               </div>
             </div>
             <span className="text-slate-400 group-hover:translate-x-0.5 transition">&gt;</span>
@@ -229,7 +229,7 @@ function StudentContact() {
               </div>
               <div>
                 <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Feedback & Suggestions</h4>
-                <p className="text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-0.5">We value your feedback to improve TeachHub.</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">We value your feedback to improve TeachHub.</p>
               </div>
             </div>
             <span className="text-slate-400 group-hover:translate-x-0.5 transition">&gt;</span>
@@ -257,7 +257,7 @@ function StudentContact() {
           onClick={() => window.open("https://maps.google.com", "_blank")}
           className="bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 border border-purple-500/20 text-[#7C3AED] dark:text-[#38BDF8] text-[10px] font-black py-2.5 px-5 rounded-xl transition flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          <FaMapMarkerAlt className="text-[9px]" /> View on Map
+          <FaMapMarkerAlt className="text-[11px]" /> View on Map
         </button>
       </div>
 

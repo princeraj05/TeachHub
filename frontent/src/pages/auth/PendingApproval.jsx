@@ -53,6 +53,169 @@ import API_URL from "../../config/api";
 
 const SORA = "'Sora', sans-serif";
 
+// ── Shared presentational pieces for the status screens ──
+const CARD = "bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/70 dark:border-white/10 shadow-sm";
+const PRIMARY_BTN =
+  "w-full h-12 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-purple-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+const SECONDARY_BTN =
+  "w-full h-12 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer";
+
+const HERO_TONES = {
+  emerald: {
+    wrap: "from-emerald-50 border-emerald-200/80 dark:from-emerald-500/15 dark:border-emerald-500/25",
+    icon: "bg-emerald-500 shadow-emerald-500/30",
+    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  },
+  amber: {
+    wrap: "from-amber-50 border-amber-200/80 dark:from-amber-500/15 dark:border-amber-500/25",
+    icon: "bg-amber-500 shadow-amber-500/30",
+    badge: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  },
+  violet: {
+    wrap: "from-violet-50 border-violet-200/80 dark:from-violet-500/15 dark:border-violet-500/25",
+    icon: "bg-gradient-to-br from-purple-600 to-indigo-600 shadow-purple-600/30",
+    badge: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  },
+  rose: {
+    wrap: "from-rose-50 border-rose-200/80 dark:from-rose-500/15 dark:border-rose-500/25",
+    icon: "bg-rose-500 shadow-rose-500/30",
+    badge: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+  },
+};
+
+const StatusHero = ({ tone = "violet", icon, badge, title, children }) => {
+  const t = HERO_TONES[tone];
+  return (
+    <section className={`relative overflow-hidden rounded-3xl border bg-white dark:bg-[#0B132A] bg-gradient-to-br ${t.wrap} via-white to-white dark:via-[#0B132A] dark:to-[#0B132A] p-6 sm:p-8 text-center shadow-sm animate-fadeIn`}>
+      <div className={`mx-auto w-16 h-16 rounded-2xl text-white text-2xl flex items-center justify-center shadow-lg ${t.icon}`}>
+        {icon}
+      </div>
+      {badge && (
+        <span className={`inline-flex mt-4 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider ${t.badge}`}>
+          {badge}
+        </span>
+      )}
+      <h2 className="mt-3 text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">{title}</h2>
+      <div className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-md mx-auto">{children}</div>
+    </section>
+  );
+};
+
+const PageHeader = ({ title, subtitle }) => (
+  <header className="px-1 text-left">
+    <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">{title}</h1>
+    {subtitle && <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p>}
+  </header>
+);
+
+const SectionTitle = ({ children }) => (
+  <h3 className="px-1 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-left">{children}</h3>
+);
+
+// steps: [{ title, subtitle, state: "done" | "current" | "pending", icon }]
+const Timeline = ({ title, steps }) => (
+  <section className={`${CARD} p-5 sm:p-6 text-left`}>
+    {title && <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-5">{title}</h3>}
+    <ol>
+      {steps.filter(Boolean).map((s, i, arr) => {
+        const last = i === arr.length - 1;
+        const dot =
+          s.state === "done"
+            ? "bg-emerald-500 text-white"
+            : s.state === "current"
+              ? "bg-amber-500 text-white ring-4 ring-amber-500/15"
+              : "bg-white dark:bg-[#0B132A] border-2 border-dashed border-slate-300 dark:border-white/20";
+        return (
+          <li key={s.title} className={`relative flex gap-4 ${last ? "" : "pb-6"}`}>
+            {!last && (
+              <span
+                aria-hidden="true"
+                className={`absolute left-[15px] top-9 bottom-1 w-0.5 rounded-full ${s.state === "done" ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/10"}`}
+              />
+            )}
+            <span className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs ${dot}`}>
+              {s.state === "done" ? (
+                s.icon || <FaCheckCircle />
+              ) : s.state === "current" ? (
+                s.icon || <FaClock />
+              ) : (
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/25" />
+              )}
+            </span>
+            <div className="min-w-0 pt-1">
+              <p className={`text-sm font-bold ${s.state === "pending" ? "text-slate-400 dark:text-slate-500" : "text-slate-900 dark:text-white"}`}>
+                {s.title}
+              </p>
+              {s.subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{s.subtitle}</p>}
+              {s.state === "current" && (
+                <span className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> In progress
+                </span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+);
+
+// rows: [{ label, value, icon, valueClass }]
+const InfoRows = ({ rows }) => (
+  <dl className="rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 px-4 divide-y divide-slate-100 dark:divide-white/5">
+    {rows.filter(Boolean).map((r) => (
+      <div key={r.label} className="flex items-start justify-between gap-4 py-3">
+        <dt className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
+          {r.icon}
+          {r.label}
+        </dt>
+        <dd className={`text-sm font-bold text-right break-words min-w-0 ${r.valueClass || "text-slate-900 dark:text-white"}`}>{r.value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const ACTION_TONES = {
+  blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  purple: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+  emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+};
+
+const ActionLink = ({ to, icon, tone = "purple", title, subtitle }) => (
+  <Link
+    to={to}
+    className="group flex items-center gap-3.5 p-4 bg-white dark:bg-[#0B132A] rounded-2xl border border-slate-200/70 dark:border-white/10 shadow-sm hover:border-purple-300 dark:hover:border-purple-500/40 hover:shadow-md transition-all text-left"
+  >
+    <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-lg ${ACTION_TONES[tone]}`}>{icon}</span>
+    <span className="flex-1 min-w-0">
+      <span className="block text-sm font-bold text-slate-900 dark:text-white">{title}</span>
+      <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</span>
+    </span>
+    <FaChevronRight className="text-slate-300 dark:text-slate-600 text-xs shrink-0 group-hover:text-purple-500 group-hover:translate-x-0.5 transition" />
+  </Link>
+);
+
+const CountdownRing = ({ value, total }) => {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const pct = total ? Math.max(0, Math.min(1, value / total)) : 0;
+  return (
+    <div className="relative w-20 h-20">
+      <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90" aria-hidden="true">
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" className="stroke-emerald-500/15" />
+        <circle
+          cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round"
+          className="stroke-emerald-500 transition-all duration-1000"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-xl font-black text-slate-900 dark:text-white">{value}s</span>
+    </div>
+  );
+};
+
 
 function PendingApproval() {
   const navigate = useNavigate();
@@ -221,6 +384,9 @@ function PendingApproval() {
     return new Date(dateStr).toLocaleString("en-US", options);
   };
 
+  const formatShortDate = (dateStr) =>
+    dateStr ? new Date(dateStr).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "";
+
   const getDayOfWeek = (dateStr) => {
     if (!dateStr) return "";
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -381,6 +547,18 @@ function PendingApproval() {
         .toUpperCase()
         .slice(0, 2)
     : "U";
+
+  const schoolLabel = user.requestedSchool || user.schoolName || "your school";
+  const adminStepsDone = (onboardingStatus.profileCompleted ? 1 : 0) + (onboardingStatus.schoolCompleted ? 1 : 0);
+  const firstName = user.name && user.name !== "Loading..." ? user.name.split(" ")[0] : "";
+  const joinVideoCall = () => {
+    const recipient = schoolAdmin || requestedSchoolData?.adminUser || {
+      _id: "admin_support_fallback",
+      name: `${user.requestedSchool || "School"} Admin`,
+      role: "admin"
+    };
+    if (startCall) startCall(recipient, "video");
+  };
 
   // Sidebar link highlight helper
   const isLinkActive = (tabName) => activeTab === tabName;
@@ -582,975 +760,457 @@ function PendingApproval() {
       case "status":
       default:
         return (
-          <div className="w-full flex flex-col gap-6 max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto py-2">
-            
-            {/* RENDER PERSONAL STATUS STATES A, B, C, D */}
-
+          <div className="w-full flex flex-col gap-5 max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto py-2">
             {isAdminApplicant ? (
-              /* State: Admin School Registration Pending / Stepper / Approval */
-              <div className="w-full flex flex-col gap-6 max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto py-2">
-                {/* Top Header */}
-                <div className="flex items-center justify-between w-full mb-2 px-1">
-                  <div>
-                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight text-left">
-                      School Registration Status
-                    </h1>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 text-left font-medium">
-                      Track your school onboarding request & Super Admin approval status
-                    </p>
-                  </div>
-                  
-                </div>
+              /* ── ADMIN: school registration ── */
+              <>
+                <PageHeader title="School Registration" subtitle="Track your school onboarding and Super Admin approval" />
 
-                {/* 1. APPROVAL REDIRECT COUNTDOWN OVERLAY / CARD */}
                 {(showApprovalModal || user.requestStatus === "approved" || onboardingStatus.requestStatus === "approved") ? (
-                  <div className="w-full bg-[#171C35] rounded-3xl border border-emerald-500/40 shadow-2xl p-8 text-center relative overflow-hidden flex flex-col items-center select-none animate-fadeIn">
-                    <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-500/40 flex items-center justify-center text-emerald-400 text-3xl mb-4 animate-bounce">
-                      <FaCheckCircle />
+                  <StatusHero tone="emerald" icon={<FaCheckCircle />} badge="Approved by Super Admin" title={`Welcome to ${schoolLabel}`}>
+                    <p>Your school registration has been approved. Taking you to your Admin Dashboard…</p>
+                    <div className="mt-6 flex flex-col items-center gap-4">
+                      <CountdownRing
+                        value={approvalCountdown !== null ? approvalCountdown : 5}
+                        total={onboardingStatus.approvalRedirectDelay || 5}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => navigate("/admin/dashboard")}
+                        className="h-12 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition flex items-center gap-2 cursor-pointer"
+                      >
+                        Open Admin Dashboard <FaArrowRight className="text-xs" />
+                      </button>
                     </div>
-                    <span className="px-3.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px] font-black uppercase tracking-wider mb-2">
-                      🎉 Super Admin Approved Your School!
-                    </span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">
-                      Welcome to {user.requestedSchool || user.schoolName || "Your School"}
-                    </h2>
-                    <p className="text-xs text-slate-300 font-medium leading-relaxed mt-2 max-w-md">
-                      Super Admin has approved your school registration. Redirecting to your Admin Dashboard...
-                    </p>
-
-                    <div className="my-6 flex flex-col items-center justify-center gap-2">
-                      <div className="w-24 h-24 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin flex items-center justify-center relative">
-                        <span className="text-2xl font-black text-white tracking-widest animate-none">
-                          {approvalCountdown !== null ? approvalCountdown : 5}s
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-emerald-400 font-bold uppercase tracking-wider mt-2">
-                        Redirecting in {approvalCountdown !== null ? approvalCountdown : 5} Seconds
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => navigate("/admin/dashboard")}
-                      className="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl shadow-lg transition cursor-pointer active:scale-95 flex items-center gap-2"
-                    >
-                      Launch Admin Dashboard Now 🚀
-                    </button>
-                  </div>
+                  </StatusHero>
                 ) : !onboardingStatus.isSubmittedToSuperAdmin ? (
-                  /* 2. STEP-BY-STEP ONBOARDING SETUP (BEFORE SUBMISSION TO SUPER ADMIN) */
-                  <div className="w-full flex flex-col gap-6 text-left">
-                    <div className="bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-6 space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-150 dark:border-white/5 pb-3">
-                        <div>
-                          <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">School Onboarding Stepper</h2>
-                          <p className="text-[10px] text-slate-400 font-bold">Complete all 2 steps before submitting for Super Admin approval</p>
-                        </div>
-                        <span className="px-3 py-1 bg-[#7C3AED]/15 text-[#7C3AED] dark:text-[#38BDF8] border border-[#7C3AED]/20 rounded-full text-xs font-black self-start sm:self-auto">
-                          {(onboardingStatus.profileCompleted ? 1 : 0) + (onboardingStatus.schoolCompleted ? 1 : 0)} / 2 Completed
-                        </span>
+                  <section className={`${CARD} p-5 sm:p-6 text-left`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-lg font-black text-slate-900 dark:text-white">Finish setting up your school</h2>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Complete both steps, then send your request to Super Admin.</p>
                       </div>
-
-                      {/* Progressive Step Cards */}
-                      <div className="space-y-3 pt-1">
-                        
-                        {/* Step 1: Admin Profile */}
-                        <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
-                          onboardingStatus.profileCompleted
-                            ? "bg-emerald-500/5 border-emerald-500/20"
-                            : "bg-slate-50 dark:bg-white/[0.02] border-slate-200/60 dark:border-white/10"
-                        }`}>
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${
-                              onboardingStatus.profileCompleted ? "bg-emerald-500/20 text-emerald-500" : "bg-amber-500/10 text-amber-500"
-                            }`}>
-                              {onboardingStatus.profileCompleted ? <FaCheckCircle /> : "1"}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-slate-900 dark:text-white truncate">Step 1: Admin Profile Details</p>
-                              <p className="text-[10px] text-slate-400 font-semibold mt-0.5 truncate">
-                                {onboardingStatus.profileCompleted ? "Profile Completed ✓" : "Fill Admin Name, Phone, and Address"}
-                              </p>
-                            </div>
-                          </div>
-                          <Link to="/pending/profile" className="px-3.5 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition shrink-0">
-                            {onboardingStatus.profileCompleted ? "Edit Profile" : "Go to Profile"}
-                          </Link>
-                        </div>
-
-                        {/* Step 2: About Your School */}
-                        <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
-                          onboardingStatus.schoolCompleted
-                            ? "bg-emerald-500/5 border-emerald-500/20"
-                            : "bg-slate-50 dark:bg-white/[0.02] border-slate-200/60 dark:border-white/10"
-                        }`}>
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${
-                              onboardingStatus.schoolCompleted ? "bg-emerald-500/20 text-emerald-500" : "bg-amber-500/10 text-amber-500"
-                            }`}>
-                              {onboardingStatus.schoolCompleted ? <FaCheckCircle /> : "2"}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-slate-900 dark:text-white truncate">Step 2: About Your School</p>
-                              <p className="text-[10px] text-slate-400 font-semibold mt-0.5 truncate">
-                                {onboardingStatus.schoolCompleted ? "About School Completed ✓" : "Fill School Code, Year, Board, and Contact"}
-                              </p>
-                            </div>
-                          </div>
-                          <Link to="/pending/about-school" className="px-3.5 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition shrink-0">
-                            {onboardingStatus.schoolCompleted ? "Edit School" : "Go to School"}
-                          </Link>
-                        </div>
-
-                      </div>
-
-                      {/* Submit to Super Admin Action Card */}
-                      <div className="pt-4 border-t border-slate-150 dark:border-white/5">
-                        <div className="bg-[#7C3AED]/10 border border-[#7C3AED]/30 p-5 rounded-2.5xl text-center space-y-3">
-                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                            Ready to submit your school registration? Click below to send your request for Super Admin approval.
-                          </p>
-                          <button
-                            onClick={handleSubmitAdminOnboarding}
-                            disabled={submittingOnboarding}
-                            className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-[#7C3AED]/20 transition cursor-pointer active:scale-98 disabled:opacity-50 flex items-center justify-center gap-2"
-                          >
-                            <FaCheckCircle className="text-xs" />
-                            {submittingOnboarding ? "Submitting Request..." : "🚀 Submit Request for Super Admin Approval"}
-                          </button>
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-                ) : (
-                  /* 3. SUBMITTED & UNDER SUPER ADMIN REVIEW */
-                  <div className="w-full flex flex-col gap-6 text-left">
-                    <div className="w-full bg-[#171C35] rounded-3xl border border-amber-500/30 shadow-xl p-7 text-center relative overflow-hidden flex flex-col items-center select-none">
-                      <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-lg mb-5">
-                        <FaSchool className="text-3xl animate-pulse" />
-                      </div>
-                      <span className="px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-[10px] font-black uppercase tracking-wider mb-3">
-                        ⏳ Under Super Admin Review
+                      <span className="shrink-0 px-3 py-1 rounded-full text-xs font-extrabold bg-purple-500/10 text-purple-600 dark:text-purple-300">
+                        {adminStepsDone}/2
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                        School Registration Submitted!
-                      </h2>
-                      <p className="text-xs text-slate-300 font-semibold leading-relaxed mt-2.5 max-w-md">
-                        Your school registration request for <strong className="text-amber-300 font-bold">{user.requestedSchool || user.schoolName || platformName || "Your School"}</strong> has been submitted. Super Admin is verifying your school credentials.
-                      </p>
+                    </div>
+                    <div className="mt-4 h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
+                      <div className="h-full rounded-full bg-gradient-to-r from-purple-600 to-indigo-500 transition-all duration-500" style={{ width: `${(adminStepsDone / 2) * 100}%` }} />
                     </div>
 
-                    <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-6 flex flex-col gap-5 text-left">
-                      <h3 className="text-slate-950 dark:text-white text-xs font-black uppercase tracking-wider">
-                        Submitted Onboarding Summary
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
-                          <p className="text-[10px] font-black uppercase text-emerald-500">Profile</p>
-                          <p className="text-xs font-extrabold text-slate-800 dark:text-white mt-0.5">
-                            {onboardingStatus.profileCompleted ? "Completed ✓" : "Filled ✓"}
-                          </p>
+                    <div className="mt-5 space-y-3">
+                      {[
+                        { n: 1, done: onboardingStatus.profileCompleted, title: "Admin profile", todo: "Add your name, phone and address", to: "/pending/profile" },
+                        { n: 2, done: onboardingStatus.schoolCompleted, title: "About your school", todo: "Add school code, year, board and contact", to: "/pending/about-school" },
+                      ].map((s) => (
+                        <div
+                          key={s.n}
+                          className={`flex items-center gap-3.5 p-4 rounded-2xl border transition ${
+                            s.done ? "bg-emerald-50/70 border-emerald-200 dark:bg-emerald-500/5 dark:border-emerald-500/20" : "bg-slate-50 border-slate-200/70 dark:bg-white/[0.02] dark:border-white/10"
+                          }`}
+                        >
+                          <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-sm font-black ${s.done ? "bg-emerald-500 text-white" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
+                            {s.done ? <FaCheckCircle /> : s.n}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">{s.title}</p>
+                            <p className={`text-xs mt-0.5 ${s.done ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-slate-500 dark:text-slate-400"}`}>
+                              {s.done ? "Completed" : s.todo}
+                            </p>
+                          </div>
+                          <Link
+                            to={s.to}
+                            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                              s.done
+                                ? "text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10"
+                                : "bg-purple-600 text-white hover:bg-purple-500 shadow-sm shadow-purple-600/20"
+                            }`}
+                          >
+                            {s.done ? "Edit" : "Open"}
+                          </Link>
                         </div>
-                        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
-                          <p className="text-[10px] font-black uppercase text-emerald-500">About School</p>
-                          <p className="text-xs font-extrabold text-slate-800 dark:text-white mt-0.5">
-                            {onboardingStatus.schoolCompleted ? "Completed ✓" : "Filled ✓"}
-                          </p>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  </div>
+
+                    <div className="mt-5 pt-5 border-t border-slate-100 dark:border-white/5">
+                      <button type="button" onClick={handleSubmitAdminOnboarding} disabled={submittingOnboarding} className={PRIMARY_BTN}>
+                        {submittingOnboarding ? (
+                          <>
+                            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Submitting…
+                          </>
+                        ) : (
+                          <>
+                            Submit for Super Admin approval <FaArrowRight className="text-xs" />
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </section>
+                ) : (
+                  <>
+                    <StatusHero tone="amber" icon={<FaSchool />} badge="Under Super Admin review" title="Registration submitted">
+                      <p>
+                        Your request for <strong className="text-slate-900 dark:text-white">{schoolLabel}</strong> is being verified.
+                        This page updates automatically once it is approved.
+                      </p>
+                    </StatusHero>
+                    <Timeline
+                      title="Onboarding progress"
+                      steps={[
+                        { title: "Admin profile", subtitle: "Details added", state: "done" },
+                        { title: "About your school", subtitle: "Details added", state: "done" },
+                        { title: "Super Admin review", subtitle: "Verifying your school credentials", state: "current" },
+                        { title: "Admin Dashboard access", subtitle: "Unlocked after approval", state: "pending" },
+                      ]}
+                    />
+                  </>
                 )}
 
-                {/* Quick Actions for Admin Applicant */}
-                <div className="w-full flex flex-col gap-3">
-                  <h3 className="text-slate-900 dark:text-white text-xs font-black uppercase tracking-wider mb-1 px-1 text-left">Admin Quick Setup</h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
-
-                  {/* About Your School */}
-                  <Link to="/pending/about-school" className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 border border-purple-500/20">
-                        <FaSchool className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">About Your School</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">Fill school info, banner photos & principal details</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0" />
-                  </Link>
-
-
-                  {/* Admin Profile Setting */}
-                  <Link to="/pending/profile" className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/20">
-                        <FaUserCircle className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">Admin Profile Settings</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">Manage your admin contact & personal details</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0" />
-                  </Link>
-
-                  {/* TeachHub Support Team */}
-                  <Link to="/pending/support-team" className="w-full bg-gradient-to-r from-purple-600/10 to-indigo-600/10 dark:from-purple-600/20 dark:to-indigo-600/20 rounded-2.5xl border border-purple-500/30 shadow-sm p-4 flex items-center justify-between hover:border-purple-500 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-purple-500 text-white flex items-center justify-center shrink-0 shadow-md">
-                        <FaHeadphones className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-purple-700 dark:text-purple-300">Need Help? Contact Support Team</p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-semibold">Get assistance with login, account setup & school joining</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-purple-500 text-xs shrink-0" />
-                  </Link>
+                <SectionTitle>Quick setup</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <ActionLink to="/pending/about-school" icon={<FaSchool />} tone="purple" title="About your school" subtitle="School info, photos & principal details" />
+                  <ActionLink to="/pending/profile" icon={<FaUserCircle />} tone="amber" title="Admin profile" subtitle="Your contact & personal details" />
+                  <ActionLink to="/pending/support-team" icon={<FaHeadphones />} tone="emerald" title="Need help?" subtitle="Contact the support team" />
                 </div>
-                </div>
-              </div>
+              </>
             ) : user.requestStatus === "rejected" ? (
-              /* State D: Rejected */
-              <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-xl p-5 sm:p-7 text-center relative overflow-hidden flex flex-col items-center gap-4 sm:gap-5">
-                <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-[#7C3AED]/5 blur-[50px] pointer-events-none" />
-                <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-sm">
-                  <FaExclamationTriangle className="text-3xl animate-pulse" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Application Unsuccessful</h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs font-bold leading-relaxed mt-2.5">
-                    Your request to join <strong className="text-slate-800 dark:text-white font-bold">{user.requestedSchool || "the campus"}</strong> {isTeacher ? "as a Teacher" : ""} was not approved by the administrator.
-                  </p>
-                </div>
-                <p className="text-xs text-slate-400 font-medium leading-relaxed max-w-sm">
-                  You can browse other registered schools and submit a request to join another campus.
-                </p>
-                <Link
-                  to="/pending/schools"
-                  className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white py-3.5 rounded-2xl text-xs font-bold text-center transition shadow-md shadow-[#7C3AED]/20 cursor-pointer"
-                >
-                  Browse Schools
-                </Link>
-              </div>
-            ) : isTeacher && (user.requestStatus === "scheduled" || user.requestStatus === "exam_completed" || user.requestStatus === "approved") ? (
-              /* State B - Teacher Application Approved / Faculty Onboarding */
+              /* ── REJECTED ── */
               <>
-                <div className="flex items-center w-full mb-2 relative py-1">
-                  <Link to="/pending" className="absolute left-0 p-2 bg-slate-100 dark:bg-white/5 rounded-full border border-slate-200/50 dark:border-white/10 text-slate-650 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10">
-                    <FaChevronLeft className="text-xs" />
-                  </Link>
-                  <h1 className="text-base font-extrabold text-slate-900 dark:text-white mx-auto">Faculty Application Status</h1>
-                </div>
-
-                {/* Faculty Application Approved Banner */}
-                <div className="w-full bg-[#171C35] rounded-3xl border border-emerald-500/20 shadow-xl p-6 text-center relative overflow-hidden flex flex-col items-center">
-                  <div className="relative w-full max-w-[220px] h-[110px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-800 flex items-center justify-center shadow-lg border border-emerald-500/30 overflow-hidden mb-5">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center border-4 border-[#171C35] shadow-xl">
-                      <FaCheckCircle className="text-xl" />
-                    </div>
-                  </div>
-                  <h2 className="text-xl font-black text-emerald-400 tracking-wide">Faculty Application Approved!</h2>
-                  <p className="text-xs text-slate-300 font-semibold leading-relaxed mt-2.5 max-w-sm">
-                    Congratulations! Your application to join <strong className="text-white font-bold">{user.requestedSchool}</strong> as a Teacher has been approved by the school administration.
+                <StatusHero tone="rose" icon={<FaExclamationTriangle />} badge="Not approved" title="Application unsuccessful">
+                  <p>
+                    Your request to join <strong className="text-slate-900 dark:text-white">{user.requestedSchool || "the school"}</strong>
+                    {isTeacher ? " as a teacher" : ""} was not approved by the administrator.
                   </p>
+                  <p className="mt-2">You can browse other schools and apply again.</p>
+                  <Link to="/pending/schools" className={`${PRIMARY_BTN} mt-6`}>
+                    Browse schools <FaArrowRight className="text-xs" />
+                  </Link>
+                </StatusHero>
+                <SectionTitle>Quick actions</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <ActionLink to="/pending/profile" icon={<FaUserCircle />} tone="purple" title="Update profile" subtitle="Keep your details current" />
+                  <ActionLink to="/pending/support" icon={<FaHeadphones />} tone="emerald" title="Help & support" subtitle="Ask why or get assistance" />
                 </div>
+              </>
+            ) : isTeacher && (user.requestStatus === "scheduled" || user.requestStatus === "exam_completed" || user.requestStatus === "approved") ? (
+              /* ── TEACHER: approved / onboarding ── */
+              <>
+                <PageHeader title="Faculty Application" subtitle={user.requestedSchool} />
 
-                {/* Meeting / Interview & Approval Details Card */}
+                <StatusHero tone="emerald" icon={<FaCheckCircle />} badge="Approved" title="Your application is approved!">
+                  <p>
+                    <strong className="text-slate-900 dark:text-white">{user.requestedSchool}</strong> has approved you as a teacher.
+                    Your dashboard opens automatically once your classes are assigned.
+                  </p>
+                </StatusHero>
+
                 {user.interviewDate || user.interviewMode ? (() => {
                   const meetingStatus = user.interviewDate ? getMeetingTimeStatus(user.interviewDate, user.interviewTime) : null;
+                  const offline = user.interviewMode === "Offline";
                   return (
-                    <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-purple-500/20 shadow-sm p-5 text-left flex flex-col gap-4">
-                      <div className="flex gap-3.5 items-start">
-                        <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 border border-purple-500/20">
-                          {user.interviewMode === "Offline" ? <FaMapMarkerAlt className="text-lg" /> : <FaVideo className="text-lg" />}
-                        </div>
+                    <section className={`${CARD} p-5 sm:p-6 text-left space-y-4`}>
+                      <div className="flex items-start gap-3.5">
+                        <span className="w-11 h-11 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 text-lg">
+                          {offline ? <FaMapMarkerAlt /> : <FaVideo />}
+                        </span>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-xs font-black text-purple-600 dark:text-purple-400">
-                              {user.interviewMode === "Offline" ? "In-Person / Offline Interview" : "Online Video Meeting / Interview"}
-                            </h3>
-                            <span className="px-2.5 py-0.5 text-[9px] font-black uppercase rounded-full bg-purple-500/10 text-purple-500 border border-purple-500/20">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">{offline ? "In-person interview" : "Video interview"}</h3>
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-300">
                               {user.interviewMode || "Online"}
                             </span>
                           </div>
-                          <p className="text-[10px] text-slate-450 dark:text-slate-500 font-medium leading-normal mt-1">
-                            {user.interviewMode === "Offline"
-                              ? "School Admin has scheduled an offline meeting/interview at campus."
-                              : "School Admin has scheduled an online video call interview."}
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {offline ? "Scheduled by the school admin at the campus." : "Scheduled by the school admin as an online video call."}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-3 bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-4 rounded-2.5xl text-xs font-bold">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400 dark:text-slate-500 font-semibold">Meeting Date & Time</span>
-                          <span className="text-slate-900 dark:text-white font-extrabold">
-                            {user.interviewDate ? formatDate(user.interviewDate) : "Scheduled"} {user.interviewTime ? `at ${user.interviewTime}` : ""}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400 dark:text-slate-500 font-semibold">Meeting Mode</span>
-                          <span className="text-purple-500 font-black">{user.interviewMode || "Online"}</span>
-                        </div>
-                        {user.interviewVenue && (
-                          <div className="flex justify-between items-center">
-                            <span className="text-slate-400 dark:text-slate-500 font-semibold">
-                              {user.interviewMode === "Offline" ? "Venue / Campus Room" : "Meeting Link / Address"}
-                            </span>
-                            <span className="text-slate-900 dark:text-white font-extrabold truncate max-w-[200px]">{user.interviewVenue}</span>
-                          </div>
-                        )}
-                        {user.interviewNotes && (
-                          <div className="flex flex-col gap-1 border-t border-slate-200/50 dark:border-white/5 pt-2">
-                            <span className="text-slate-400 dark:text-slate-500 font-semibold">Admin Instructions / Notes:</span>
-                            <span className="text-slate-700 dark:text-slate-300 font-medium text-[11px] leading-relaxed">{user.interviewNotes}</span>
-                          </div>
-                        )}
-                      </div>
+                      <InfoRows
+                        rows={[
+                          { label: "Date & time", value: `${user.interviewDate ? (user.interviewTime ? formatShortDate(user.interviewDate) : formatDate(user.interviewDate)) : "Scheduled"}${user.interviewTime ? ` · ${user.interviewTime}` : ""}`, icon: <FaCalendarAlt /> },
+                          user.interviewVenue && { label: offline ? "Venue" : "Meeting link", value: user.interviewVenue, icon: <FaMapMarkerAlt /> },
+                          user.interviewNotes && { label: "Notes", value: user.interviewNotes, icon: <FaInfoCircle />, valueClass: "text-slate-700 dark:text-slate-300 font-medium text-xs leading-relaxed" },
+                        ]}
+                      />
 
-                      {user.interviewMode !== "Offline" && (
-                        <div className="flex items-center justify-between pt-1 gap-3 flex-wrap">
-                          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider ${
-                            meetingStatus?.isLive
-                              ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 animate-pulse"
-                              : "bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20"
+                      {!offline && (
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold ${
+                            meetingStatus?.isLive ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300"
                           }`}>
-                            <FaClock className="text-[10px]" />
-                            {meetingStatus?.label || "Online Meeting Ready"}
+                            <FaClock className="text-[11px]" />
+                            {meetingStatus?.label || "Meeting ready"}
                           </span>
-
                           <button
                             type="button"
-                            onClick={() => {
-                              const recipient = schoolAdmin || requestedSchoolData?.adminUser || {
-                                _id: "admin_support_fallback",
-                                name: `${user.requestedSchool || 'School'} Admin`,
-                                role: "admin"
-                              };
-                              if (startCall) {
-                                startCall(recipient, "video");
-                              }
-                            }}
-                            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
+                            onClick={joinVideoCall}
+                            className={`h-11 px-5 rounded-xl text-sm font-bold text-white shadow-lg transition active:scale-[0.98] flex items-center gap-2 cursor-pointer ${
                               meetingStatus?.isLive
-                                ? "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-emerald-500/25 animate-pulse"
-                                : "bg-gradient-to-r from-[#7C3AED] to-[#6366F1] hover:from-[#6D28D9] hover:to-[#4F46E5] text-white shadow-purple-500/25"
+                                ? "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/25"
+                                : "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-600/25"
                             }`}
                           >
-                            <FaVideo className="text-xs" />
-                            {meetingStatus?.isLive ? "Join Video Call Now" : "Join Video Call Room"}
+                            <FaVideo className="text-xs" /> {meetingStatus?.isLive ? "Join now" : "Join call room"}
                           </button>
                         </div>
                       )}
-                    </div>
+                    </section>
                   );
-                })() : (
-                  <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-emerald-500/20 shadow-sm p-5 text-left flex flex-col gap-4">
-                    <div className="flex gap-3.5 items-start">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                        <FaCheckCircle className="text-lg" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-xs font-black text-emerald-500">Direct Approval & Appointment</h3>
-                        <p className="text-[10px] text-slate-455 dark:text-slate-500 font-medium leading-normal mt-1">
-                          Direct approval granted by School Administration without extra interview steps.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                })() : null}
 
-                {/* Teacher Faculty Onboarding Card */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-5 text-left flex flex-col gap-4">
-                  <div className="flex gap-3.5 items-start">
-                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 border border-purple-500/20">
-                      <FaChalkboardTeacher className="text-lg" />
-                    </div>
+                <section className={`${CARD} p-5 sm:p-6 text-left space-y-4`}>
+                  <div className="flex items-start gap-3.5">
+                    <span className="w-11 h-11 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 text-lg">
+                      <FaChalkboardTeacher />
+                    </span>
                     <div>
-                      <h3 className="text-xs font-black text-purple-600 dark:text-purple-400">Teacher Dashboard Initializing</h3>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 font-medium leading-normal mt-1">
-                        The school administrator is setting up your class and subject assignments. You will be automatically redirected to your Teacher Dashboard as soon as setup completes.
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Setting up your dashboard</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        The school admin is assigning your classes and subjects. You'll be redirected automatically when it's ready.
                       </p>
                     </div>
                   </div>
+                  <InfoRows
+                    rows={[
+                      { label: "Position", value: "Teacher" },
+                      { label: "School", value: user.requestedSchool },
+                      { label: "Selection", value: user.interviewDate ? `${user.interviewMode || "Online"} interview` : "Direct approval", valueClass: "text-purple-600 dark:text-purple-400" },
+                      { label: "Status", value: "Approved", valueClass: "text-emerald-600 dark:text-emerald-400" },
+                    ]}
+                  />
+                </section>
 
-                  <div className="flex flex-col gap-3 bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-4 rounded-2.5xl text-xs font-bold">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 dark:text-slate-500 font-semibold">Position</span>
-                      <span className="text-slate-900 dark:text-white font-extrabold">Faculty / Teacher</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 dark:text-slate-500 font-semibold">School</span>
-                      <span className="text-slate-900 dark:text-white font-extrabold">{user.requestedSchool}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 dark:text-slate-500 font-semibold">Selection Method</span>
-                      <span className="text-purple-500 font-black">{user.interviewDate ? `${user.interviewMode || 'Online'} Interview` : 'Direct Assign / Approval'}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 dark:text-slate-500 font-semibold">Status</span>
-                      <span className="text-emerald-500 font-black">Approved & Active</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Timeline */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-6 text-left flex flex-col gap-3">
-                  <h3 className="text-slate-950 dark:text-white text-xs font-black uppercase tracking-wider mb-2 px-1">Application Timeline</h3>
-                  <div className="flex gap-4 relative">
-                    <div className="absolute left-[15px] top-[30px] bottom-[-10px] w-[2px] bg-emerald-500" />
-                    <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                      <FaCheckCircle className="text-sm" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">Teacher Application Submitted</p>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.createdAt)}</p>
-                    </div>
-                  </div>
-
-                  {user.interviewDate && (
-                    <div className="flex gap-4 relative mt-2">
-                      <div className="absolute left-[15px] top-[30px] bottom-[-10px] w-[2px] bg-emerald-500" />
-                      <div className="w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                        {user.interviewMode === "Offline" ? <FaMapMarkerAlt className="text-xs" /> : <FaVideo className="text-xs" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">{user.interviewMode || 'Online'} Meeting / Interview Conducted</p>
-                        <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.interviewDate)} {user.interviewTime ? `at ${user.interviewTime}` : ''}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex gap-4 relative mt-2">
-                    <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                      <FaCheckCircle className="text-sm" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        {user.interviewDate ? "Faculty Application Approved" : "Direct Faculty Approval & Appointment"}
-                      </p>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.updatedAt)}</p>
-                    </div>
-                  </div>
-                </div>
+                <Timeline
+                  title="Application timeline"
+                  steps={[
+                    { title: "Application submitted", subtitle: formatDate(user.createdAt), state: "done" },
+                    user.interviewDate && {
+                      title: `${user.interviewMode || "Online"} interview`,
+                      subtitle: `${user.interviewTime ? formatShortDate(user.interviewDate) : formatDate(user.interviewDate)}${user.interviewTime ? ` · ${user.interviewTime}` : ""}`,
+                      state: "done",
+                      icon: user.interviewMode === "Offline" ? <FaMapMarkerAlt /> : <FaVideo />,
+                    },
+                    { title: user.interviewDate ? "Application approved" : "Direct approval", subtitle: formatDate(user.updatedAt), state: "done" },
+                    { title: "Class & subject assignment", subtitle: "Being set up by the school admin", state: "current" },
+                  ]}
+                />
               </>
             ) : user.requestStatus === "scheduled" ? (
-              /* State B1: Entrance Exam Scheduled (Student Application Accepted UI) */
+              /* ── STUDENT: accepted, exam scheduled ── */
               <>
-                {/* Top header */}
-                <div className="flex items-center w-full mb-2 relative py-1">
-                  <Link to="/pending" className="absolute left-0 p-2 bg-slate-100 dark:bg-white/5 rounded-full border border-slate-200/50 dark:border-white/10 text-slate-650 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10">
-                    <FaChevronLeft className="text-xs" />
-                  </Link>
-                  <h1 className="text-base font-extrabold text-slate-900 dark:text-white mx-auto">Application Status</h1>
-                </div>
+                <PageHeader title="Application Status" subtitle={user.requestedSchool} />
 
-                {/* Application Accepted Banner */}
-                <div className="w-full bg-[#171C35] rounded-3xl border border-violet-500/20 shadow-xl p-6 text-center relative overflow-hidden flex flex-col items-center">
-                  <div className="relative w-full max-w-[220px] h-[110px] rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-800 flex items-center justify-center shadow-lg border border-violet-500/30 overflow-hidden mb-5">
-                    <div className="absolute inset-0 opacity-20 bg-cover bg-center" style={{ backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="10" cy="10" r="2" fill="yellow"/><circle cx="80" cy="20" r="1.5" fill="red"/><rect x="40" y="70" width="3" height="3" fill="blue" transform="rotate(45 41.5 71.5)"/></svg>')` }} />
-                    <div className="w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center border-4 border-[#171C35] shadow-xl">
-                      <FaCheckCircle className="text-xl" />
-                    </div>
-                  </div>
-                  <h2 className="text-xl font-black text-emerald-450 tracking-wide">Application Accepted!</h2>
-                  <p className="text-xs text-slate-350 font-semibold leading-relaxed mt-2.5 max-w-sm">
-                    Congratulations! Your application has been accepted by <strong className="text-white font-bold">{user.requestedSchool}</strong>.
+                <StatusHero tone="violet" icon={<FaCheckCircle />} badge="Accepted" title="Application accepted!">
+                  <p>
+                    <strong className="text-slate-900 dark:text-white">{user.requestedSchool}</strong> accepted your application.
+                    Your admission exam is scheduled below.
                   </p>
-                </div>
+                </StatusHero>
 
-                {/* School Status Card */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-5 flex flex-col gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                      <FaSchool className="text-2xl" />
-                    </div>
-                    <div className="flex-1 min-w-0 text-left">
-                      <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">{user.requestedSchool}</h2>
-                      <p className="text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1 mt-1 font-medium">
-                        <FaMapMarkerAlt className="text-xs shrink-0" />
-                        {getSchoolLocation(user.requestedSchool)}
-                      </p>
-                      <span className="inline-flex items-center gap-1 px-3 py-1 mt-3.5 text-[10px] font-extrabold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                        <FaCheckCircle className="text-[9px]" /> Accepted
-                      </span>
-                    </div>
-                  </div>
-                  <div className="border-t border-slate-100 dark:border-white/5 pt-3.5 flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-bold">
-                    <FaCalendarAlt className="text-sm" />
-                    <span>Accepted on {formatDate(user.updatedAt)}</span>
-                  </div>
-                </div>
-
-                {/* Exam Scheduled Detail Card */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-5 text-left flex flex-col gap-5">
-                  <div className="flex gap-3.5 items-start">
-                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 border border-purple-500/20">
-                      <FaBookOpen className="text-lg" />
-                    </div>
+                <section className={`${CARD} p-5 sm:p-6 text-left space-y-4`}>
+                  <div className="flex items-start gap-3.5">
+                    <span className="w-11 h-11 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 text-lg">
+                      <FaBookOpen />
+                    </span>
                     <div>
-                      <h3 className="text-xs font-black text-purple-600 dark:text-purple-400">Exam Scheduled</h3>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 font-medium leading-normal mt-1">Your exam has been scheduled. Please check the details below.</p>
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Admission exam</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Check the details and be on time.</p>
                     </div>
                   </div>
-                  
-                  <div className="flex flex-col gap-3.5 bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-4 rounded-2.5xl">
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
-                        <FaCalendarAlt className="text-xs" />
-                      </div>
-                      <div className="flex-1 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold">Exam Name</span>
-                        <span className="text-slate-900 dark:text-white font-extrabold">Admission Test 2025</span>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-                        <FaClock className="text-xs" />
-                      </div>
-                      <div className="flex-1 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold">Exam Date</span>
-                        <span className="text-slate-900 dark:text-white font-extrabold">{formatExamDate(user.admissionExamDate)}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-                        <FaClock className="text-xs" />
-                      </div>
-                      <div className="flex-1 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold">Exam Time</span>
-                        <span className="text-slate-900 dark:text-white font-extrabold">10:00 AM - 12:00 PM</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                        <FaClock className="text-xs" />
-                      </div>
-                      <div className="flex-1 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold">Reporting Time</span>
-                        <span className="text-slate-900 dark:text-white font-extrabold">09:30 AM</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0">
-                        <FaDesktop className="text-xs" />
-                      </div>
-                      <div className="flex-1 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold">Exam Mode</span>
-                        <span className="text-slate-900 dark:text-white font-extrabold">{user.admissionExamMode === "Online" ? "Online Proctored" : "Offline Campus"}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5 w-full mt-1">
-                    <Link to="/pending/exams" className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white py-3.5 rounded-2xl text-xs font-bold text-center transition flex items-center justify-center gap-1.5 shadow-md shadow-[#7C3AED]/20">
-                      Go to Exam <FaChevronRight className="text-[10px]" />
+                  <InfoRows
+                    rows={[
+                      { label: "Exam", value: "Admission Test 2025", icon: <FaFileAlt /> },
+                      { label: "Date", value: formatExamDate(user.admissionExamDate), icon: <FaCalendarAlt /> },
+                      { label: "Time", value: "10:00 AM – 12:00 PM", icon: <FaClock /> },
+                      { label: "Reporting", value: "09:30 AM", icon: <FaClock /> },
+                      { label: "Mode", value: user.admissionExamMode === "Online" ? "Online (proctored)" : "Offline (campus)", icon: <FaDesktop /> },
+                      { label: "Location", value: getSchoolLocation(user.requestedSchool), icon: <FaMapMarkerAlt /> },
+                    ]}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <Link to="/pending/exams" className={PRIMARY_BTN}>
+                      Go to exam <FaArrowRight className="text-xs" />
                     </Link>
-                    <button onClick={() => setShowInstructionsModal(true)} className="w-full border border-slate-200/60 dark:border-white/10 text-slate-655 dark:text-slate-300 py-3 rounded-2xl text-xs font-bold transition hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-center gap-1.5 cursor-pointer">
-                      <FaFileAlt className="text-xs text-slate-400" /> View Instructions
+                    <button type="button" onClick={() => setShowInstructionsModal(true)} className={SECONDARY_BTN}>
+                      <FaFileAlt className="text-xs text-slate-400" /> Instructions
                     </button>
                   </div>
-                </div>
+                </section>
 
-                {/* Bottom Timeline */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-6 text-left flex flex-col gap-3">
-                  <h3 className="text-slate-950 dark:text-white text-xs font-black uppercase tracking-wider mb-2 px-1">Application Timeline</h3>
-                  <div className="flex gap-4 relative">
-                    <div className="absolute left-[15px] top-[30px] bottom-[-10px] w-[2px] bg-emerald-500" />
-                    <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                      <FaCheckCircle className="text-sm" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">Application Submitted</p>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.createdAt)}</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-4 relative mt-2">
-                    <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                      <FaCheckCircle className="text-sm" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">Application Accepted</p>
-                      <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.updatedAt)}</p>
-                    </div>
-                  </div>
-                </div>
+                <Timeline
+                  title="Application timeline"
+                  steps={[
+                    { title: "Application submitted", subtitle: formatDate(user.createdAt), state: "done" },
+                    { title: "Application accepted", subtitle: formatDate(user.updatedAt), state: "done" },
+                    { title: "Admission exam", subtitle: formatExamDate(user.admissionExamDate), state: "current" },
+                    { title: "Class allotment", subtitle: "After your exam is evaluated", state: "pending" },
+                  ]}
+                />
               </>
             ) : user.requestStatus === "exam_completed" ? (
-              /* State B2: Exam Completed / Pending Placement */
-              <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-xl p-8 text-center relative overflow-hidden flex flex-col items-center gap-6">
-                <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-[#7C3AED]/10 blur-[50px] pointer-events-none" />
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shadow-sm">
-                  <FaCheckCircle className="text-3xl animate-bounce" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Entrance Exam Completed</h2>
-                  <p className="text-slate-500 dark:text-slate-450 text-xs font-black mt-2">Wait kro aapko kon sa class milta h</p>
-                </div>
-                
-                <div className="w-full p-4 bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] rounded-2xl flex flex-col gap-3 text-xs font-bold">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400 dark:text-slate-500 font-semibold">Exam Score</span>
-                    <span className="text-slate-800 dark:text-white font-black">{user.admissionExamScore} / {user.admissionExamTotal}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-[10px]">
-                    <span className="text-slate-400 dark:text-slate-500 font-semibold">Correct Answers</span>
-                    <span className="text-emerald-500 font-black">{user.admissionExamCorrect}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-[10px]">
-                    <span className="text-slate-400 dark:text-slate-500 font-semibold">Incorrect Answers</span>
-                    <span className="text-rose-500 font-black">{user.admissionExamWrong}</span>
-                  </div>
-                </div>
-                
-                <p className="text-xs text-slate-400 font-semibold leading-relaxed max-w-sm">
-                  Your entrance exam results have been evaluated. Please wait until the school administrator registers your class and section.
-                </p>
-              </div>
-            ) : user.requestedSchool ? (
-              /* State B: Standard Application Pending (Under Review UI) */
+              /* ── STUDENT: exam done, waiting for class ── */
               <>
-                {/* Header status top bar */}
-                <div className="flex items-center justify-between w-full mb-2 px-1">
-                  <div>
-                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight text-left">
-                      {isTeacher ? "Faculty Application Status" : "Application Status"}
-                    </h1>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 text-left font-medium">
-                      {isTeacher ? "Track your teaching position application & faculty review status" : "Track your school application and exam status"}
-                    </p>
-                  </div>
-                  
-                </div>
+                <StatusHero tone="emerald" icon={<FaCheckCircle />} badge="Exam submitted" title="Entrance exam completed">
+                  <p>Please wait while the school assigns your class and section. This page updates automatically.</p>
+                </StatusHero>
 
-                {/* Current Application Banner Card */}
-                <div className="w-full relative overflow-hidden rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-lg min-h-[10rem] flex flex-col justify-end p-4 sm:p-5 select-none bg-slate-950">
-                  {/* Background Banner Image */}
+                <section className={`${CARD} p-5 sm:p-6 text-left`}>
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Your result</h3>
+                  <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                    <div className="rounded-2xl bg-purple-500/10 p-4">
+                      <p className="text-2xl font-black text-purple-600 dark:text-purple-300">
+                        {user.admissionExamScore}<span className="text-sm text-slate-400">/{user.admissionExamTotal}</span>
+                      </p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Score</p>
+                    </div>
+                    <div className="rounded-2xl bg-emerald-500/10 p-4">
+                      <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{user.admissionExamCorrect}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Correct</p>
+                    </div>
+                    <div className="rounded-2xl bg-rose-500/10 p-4">
+                      <p className="text-2xl font-black text-rose-600 dark:text-rose-400">{user.admissionExamWrong}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Wrong</p>
+                    </div>
+                  </div>
+                </section>
+
+                <Timeline
+                  steps={[
+                    { title: "Application accepted", state: "done" },
+                    { title: "Entrance exam completed", state: "done" },
+                    { title: "Class & section allotment", subtitle: "The school admin is registering your class", state: "current" },
+                  ]}
+                />
+              </>
+            ) : user.requestedSchool ? (
+              /* ── APPLIED, UNDER REVIEW ── */
+              <>
+                <PageHeader
+                  title={isTeacher ? "Faculty Application" : "Application Status"}
+                  subtitle={isTeacher ? "Track your teaching application" : "Track your school application"}
+                />
+
+                <section className="relative overflow-hidden rounded-3xl border border-slate-200/70 dark:border-white/10 shadow-lg min-h-[11rem] flex flex-col justify-end p-5 bg-slate-900">
                   <img
                     src={requestedSchoolData?.coverImage || (requestedSchoolData?.schoolPhotos && requestedSchoolData.schoolPhotos.length > 0 ? requestedSchoolData.schoolPhotos[0] : getSchoolBanner(user.requestedSchool))}
-                    alt="School Banner"
-                    className="absolute inset-0 w-full h-full object-cover opacity-45 dark:opacity-30"
+                    alt=""
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    className="absolute inset-0 w-full h-full object-cover opacity-60"
                   />
-                  {/* Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent" />
-                  
-                  {/* Floating School Icon */}
-                  <div className="absolute top-5 right-5 w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md text-white border border-white/20 flex items-center justify-center shadow-lg">
-                    {isTeacher ? <FaChalkboardTeacher className="text-xl" /> : <FaSchool className="text-xl" />}
-                  </div>
-
-                  {/* Content details overlay */}
-                  <div className="relative z-10 text-left space-y-2">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-[#38BDF8] bg-[#38BDF8]/10 px-2.5 py-1 rounded-lg border border-[#38BDF8]/20">
-                      {isTeacher ? "Faculty Application" : "Current Application"}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/10" />
+                  <span className="absolute top-4 right-4 w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md text-white border border-white/20 flex items-center justify-center">
+                    {isTeacher ? <FaChalkboardTeacher className="text-lg" /> : <FaSchool className="text-lg" />}
+                  </span>
+                  <div className="relative text-left">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider bg-amber-500 text-white shadow">
+                      <FaClock className="text-[10px]" /> Under review
                     </span>
-                    
-                    <h2 className="text-lg sm:text-xl font-black text-white leading-tight tracking-tight pt-1.5 drop-shadow-md">
-                      {user.requestedSchool}
-                    </h2>
-                    
-                    <p className="text-xs text-slate-200 dark:text-slate-350 flex items-center gap-1.5 font-bold drop-shadow">
-                      <FaMapMarkerAlt className="text-xs text-sky-400 shrink-0" />
+                    <h2 className="mt-2.5 text-xl font-black text-white leading-tight">{user.requestedSchool}</h2>
+                    <p className="mt-1 text-sm text-slate-200 flex items-center gap-1.5">
+                      <FaMapMarkerAlt className="text-xs text-sky-300 shrink-0" />
                       {getSchoolLocation(user.requestedSchool)}
                     </p>
-                    
-                    <div className="pt-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/10">
-                        {isTeacher ? "⏳ Under Faculty Review" : "⏳ Under Review"}
-                      </span>
-                    </div>
                   </div>
-                </div>
+                </section>
 
-                {/* Status Stepper Timeline */}
-                <div className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl sm:rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 sm:p-5 flex flex-col gap-4 sm:gap-5 text-left">
-                  {isTeacher ? (
-                    /* Teacher Applicant Timeline (Faculty hiring review steps) */
-                    <>
-                      {/* Step 1: Application Submitted */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] bg-amber-500" />
-                        <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                          <FaCheckCircle className="text-sm" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">Teacher Application Submitted</p>
-                          <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.createdAt)}</p>
-                        </div>
-                      </div>
+                <Timeline
+                  title="Application progress"
+                  steps={
+                    isTeacher
+                      ? [
+                          { title: "Application submitted", subtitle: formatDate(user.createdAt), state: "done" },
+                          { title: "Under review", subtitle: "The school is evaluating your profile & qualifications", state: "current" },
+                          { title: "Interview & verification", subtitle: "If the school asks for one", state: "pending" },
+                          { title: "Appointment & class allocation", state: "pending" },
+                        ]
+                      : [
+                          { title: "Application submitted", subtitle: formatDate(user.createdAt), state: "done" },
+                          { title: "Under review", subtitle: "The school is reviewing your application", state: "current" },
+                          { title: "Accepted", state: "pending" },
+                          { title: "Admission exam", state: "pending" },
+                          { title: "Class allotment", state: "pending" },
+                        ]
+                  }
+                />
 
-                      {/* Step 2: Under Faculty Review */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] border-l-2 border-dashed border-slate-200 dark:border-white/10" />
-                        <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                          <FaClock className="text-sm animate-pulse" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">Under Faculty Review</p>
-                          <p className="text-[10px] text-slate-455 dark:text-slate-500 mt-0.5 font-medium">School administration is evaluating your teaching profile & qualifications</p>
-                        </div>
-                      </div>
-
-                      {/* Step 3: Interview & Credential Verification */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] border-l-2 border-dashed border-slate-200 dark:border-white/10" />
-                        {user.requestStatus === "scheduled" ? (
-                          <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                            <FaClock className="text-sm animate-pulse" />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded-full border-2 border-dashed border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B132A] flex items-center justify-center shrink-0 z-10">
-                            <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-bold ${user.requestStatus === "scheduled" ? "text-slate-900 dark:text-white font-extrabold" : "text-slate-400 dark:text-slate-500"}`}>
-                            Interview & Credential Verification
-                          </p>
-                          <p className="text-[10px] text-slate-455 dark:text-slate-500 mt-0.5 font-medium">
-                            {user.requestStatus === "scheduled" ? "Interview Scheduled by School Admin" : "Pending Admin Review"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Step 4: Faculty Appointment */}
-                      <div className="flex gap-4 relative">
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B132A] flex items-center justify-center shrink-0 z-10">
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Faculty Appointment & Class Allocation</p>
-                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">Pending Approval</p>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    /* Student Stepper (Existing 5 steps) */
-                    <>
-                      {/* Step 1: Submitted */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] bg-amber-500" />
-                        <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                          <FaCheckCircle className="text-sm" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">Application Submitted</p>
-                          <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 font-medium">{formatDate(user.createdAt)}</p>
-                        </div>
-                      </div>
-
-                      {/* Step 2: Under Review */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] border-l-2 border-dashed border-slate-200 dark:border-white/10" />
-                        <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 z-10 border-4 border-white dark:border-[#0B132A] shadow-sm">
-                          <FaClock className="text-sm animate-pulse" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">Under Review</p>
-                          <p className="text-[10px] text-slate-455 dark:text-slate-500 mt-0.5 font-medium">School is reviewing your application</p>
-                        </div>
-                      </div>
-
-                      {/* Step 3: Accepted */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] border-l-2 border-dashed border-slate-200 dark:border-white/10" />
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B132A] flex items-center justify-center shrink-0 z-10">
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Accepted</p>
-                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">Pending</p>
-                        </div>
-                      </div>
-
-                      {/* Step 4: Exam Scheduled */}
-                      <div className="flex gap-4 relative">
-                        <div className="absolute left-[15px] top-[32px] bottom-[-24px] w-[2px] border-l-2 border-dashed border-slate-200 dark:border-white/10" />
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B132A] flex items-center justify-center shrink-0 z-10">
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Admission Exam Scheduled</p>
-                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">Pending</p>
-                        </div>
-                      </div>
-
-                      {/* Step 5: Exam Completed */}
-                      <div className="flex gap-4 relative">
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B132A] flex items-center justify-center shrink-0 z-10">
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Exam Completed</p>
-                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">Pending</p>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Scheduled Teacher Interview Card */}
-                {isTeacher && user.requestStatus === "scheduled" && (
-                  <div className="w-full bg-[#0B132A] text-white rounded-3xl border border-white/10 p-6 shadow-xl text-left space-y-4 relative overflow-hidden">
-                    <div className="absolute -top-16 -right-16 w-36 h-36 bg-[#7C3AED]/20 rounded-full blur-2xl pointer-events-none" />
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                        {user.interviewMode === "Offline" || user.admissionExamMode === "Offline" ? "In-Person Meeting" : "Online Video Interview"}
-                      </span>
-                      <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                        <FaCalendarAlt className="text-[#38BDF8]" />
-                        {new Date(user.interviewDate || user.admissionExamDate).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} at {user.interviewTime || "09:00 AM"}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-base font-black text-white">Faculty Interview Scheduled</h3>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed font-semibold">
-                        {user.interviewMode === "Offline" || user.admissionExamMode === "Offline"
-                          ? "Please arrive at the school meeting venue at the scheduled date & time."
-                          : "Connect directly with the School Administration via online video call."}
-                      </p>
-                    </div>
-
-                    {(user.interviewMode === "Offline" || user.admissionExamMode === "Offline") ? (
-                      <div className="p-3.5 bg-white/5 rounded-2xl border border-white/10 flex items-center gap-2.5 text-xs text-slate-200">
-                        <FaMapMarkerAlt className="text-rose-400 text-sm shrink-0" />
-                        <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Venue Location</p>
-                          <p className="font-extrabold text-white">{user.interviewVenue || "School Principal Office"}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="p-4 bg-white/5 rounded-2xl border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 text-xs font-extrabold text-purple-300">
-                          <FaClock className="text-sm animate-pulse text-[#38BDF8]" />
-                          <span>{getMeetingTimeStatus(user.interviewDate || user.admissionExamDate, user.interviewTime).label}</span>
-                        </div>
-
-                        {getMeetingTimeStatus(user.interviewDate || user.admissionExamDate, user.interviewTime).isReady && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const recipient = schoolAdmin || requestedSchoolData?.adminUser || {
-                                _id: "admin_support_fallback",
-                                name: `${user.requestedSchool || 'School'} Admin`,
-                                role: "admin"
-                              };
-                              if (startCall) {
-                                startCall(recipient, "video");
-                              }
-                            }}
-                            className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-90 text-white font-black text-xs uppercase tracking-wider py-3 px-6 rounded-2xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
-                          >
-                            <FaVideo className="text-sm" /> Join Video Call Now
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* What Happens Next info box */}
-                <div className="w-full bg-indigo-500/10 dark:bg-indigo-500/10 rounded-3xl border border-indigo-500/20 p-5 flex items-start gap-4 text-left">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-500 flex items-center justify-center shrink-0">
-                    <FaShieldAlt className="text-lg" />
-                  </div>
+                <section className="flex items-start gap-3.5 p-5 rounded-3xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-left">
+                  <span className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <FaInfoCircle />
+                  </span>
                   <div>
-                    <h3 className="text-xs font-black text-indigo-600 dark:text-indigo-400">What happens next?</h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed font-semibold">
+                    <h3 className="text-sm font-extrabold text-indigo-700 dark:text-indigo-300">What happens next?</h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                       {isTeacher
-                        ? "Once your application is reviewed by the school administration, they will contact you for credential verification and faculty onboarding."
-                        : "Once your application is accepted by the school, your exam will be scheduled and you'll be notified instantly."}
+                        ? "The school will contact you for an interview or verification. You'll get a notification and this page will update."
+                        : "Once the school accepts your application, your admission exam will be scheduled and you'll be notified instantly."}
                     </p>
                   </div>
-                </div>
+                </section>
 
-                {/* Quick Actions navigation links */}
-                <div className="w-full flex flex-col gap-3">
-                  <h3 className="text-slate-900 dark:text-white text-xs font-black uppercase tracking-wider mb-1 px-1 text-left">Quick Actions</h3>
-                  
-                  {/* Browse Schools */}
-                  <Link to="/pending/schools" className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 border border-blue-500/20">
-                        <FaSchool className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">Browse Schools</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">{isTeacher ? "Explore Schools & Positions" : "Explore & Apply"}</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0" />
-                  </Link>
-
-                  {/* Update Profile */}
-                  <Link to="/pending/profile" className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 border border-purple-500/20">
-                        <FaUserCircle className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">Update Profile</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">{isTeacher ? "Keep teaching info updated" : "Keep your info updated"}</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0" />
-                  </Link>
-
-                  {/* Help & Support */}
-                  <Link to="/pending/support" className="w-full bg-white dark:bg-[#0B132A] rounded-2.5xl border border-slate-200/60 dark:border-white/10 shadow-sm p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                        <FaHeadphones className="text-lg" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">Help & Support</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">Get assistance</p>
-                      </div>
-                    </div>
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0" />
-                  </Link>
+                <SectionTitle>Quick actions</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <ActionLink to="/pending/schools" icon={<FaSchool />} tone="blue" title="Browse schools" subtitle={isTeacher ? "Schools & positions" : "Explore & apply"} />
+                  <ActionLink to="/pending/profile" icon={<FaUserCircle />} tone="purple" title="Update profile" subtitle="Keep your info current" />
+                  <ActionLink to="/pending/support" icon={<FaHeadphones />} tone="emerald" title="Help & support" subtitle="Get assistance" />
                 </div>
               </>
             ) : (
-              /* State A: No School Application (Initial welcome state) */
-              <div className="w-full bg-white dark:bg-[#0B132A] rounded-3xl border border-slate-200/60 dark:border-white/10 shadow-xl p-8 text-center relative overflow-hidden flex flex-col items-center gap-6">
-                <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-[#7C3AED]/5 blur-[50px] pointer-events-none" />
-                <div className="w-16 h-16 rounded-2xl bg-[#7C3AED]/10 border border-[#7C3AED]/20 flex items-center justify-center text-[#7C3AED] shadow-sm">
-                  {isTeacher ? <FaChalkboardTeacher className="text-3xl" /> : <FaGraduationCap className="text-3xl" />}
-                </div>
-                <div>
-                  <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    {isTeacher ? "Teacher Account Active!" : "Login Successful!"}
-                  </h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold leading-relaxed mt-2.5">
-                    {isTeacher
-                      ? "Your account is ready. Browse registered schools from the School directory and apply for a teaching position."
-                      : "Your account is ready. Browse available schools from the School directory and submit a request to join."}
-                  </p>
-                </div>
-                <Link
-                  to="/pending/schools"
-                  className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white py-3.5 rounded-2xl text-xs font-bold text-center transition shadow-md shadow-[#7C3AED]/20 cursor-pointer"
+              /* ── NOT APPLIED YET (welcome) ── */
+              <>
+                <StatusHero
+                  tone="violet"
+                  icon={isTeacher ? <FaChalkboardTeacher /> : <FaGraduationCap />}
+                  badge="Account ready"
+                  title={isTeacher ? `Welcome${firstName ? `, ${firstName}` : ""}!` : `Welcome${firstName ? `, ${firstName}` : ""}!`}
                 >
-                  Browse Schools
-                </Link>
-              </div>
+                  <p>
+                    {isTeacher
+                      ? "Find your school in the directory and apply for a teaching position to get started."
+                      : "Find your school in the directory and send a request to join."}
+                  </p>
+                  <Link to="/pending/schools" className={`${PRIMARY_BTN} mt-6`}>
+                    Browse schools <FaArrowRight className="text-xs" />
+                  </Link>
+                </StatusHero>
+
+                <section className={`${CARD} p-5 sm:p-6 text-left`}>
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-4">How it works</h3>
+                  <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { icon: <FaSearch />, title: "Find your school", text: "Search the school directory" },
+                      { icon: <FaFileAlt />, title: "Apply", text: isTeacher ? "Send your teaching application" : "Send a request to join" },
+                      { icon: <FaCheckCircle />, title: "Get approved", text: isTeacher ? "Start teaching from your dashboard" : "Take the exam & join your class" },
+                    ].map((s, i) => (
+                      <li key={s.title} className="flex sm:flex-col items-start gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
+                        <span className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">{s.icon}</span>
+                        <div>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            <span className="text-purple-500 mr-1">{i + 1}.</span>
+                            {s.title}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{s.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <ActionLink to="/pending/profile" icon={<FaUserCircle />} tone="purple" title="Complete your profile" subtitle="Schools see this when you apply" />
+                  <ActionLink to="/pending/support" icon={<FaHeadphones />} tone="emerald" title="Help & support" subtitle="Get assistance" />
+                </div>
+              </>
             )}
 
-            {/* Live Real-time Status footer */}
+            {/* Live status indicator */}
             {user.requestStatus !== "scheduled" && user.requestStatus !== "rejected" && (
-              <div className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-500/10 text-emerald-500 text-[10px] font-black rounded-2xl border border-emerald-500/20 shadow-sm mx-auto select-none mt-2 w-max">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                Checking status in real-time
+              <div className="mx-auto mt-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold select-none">
+                <span className="relative flex w-2 h-2">
+                  <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
+                  <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
+                </span>
+                Live — updates automatically
               </div>
             )}
           </div>

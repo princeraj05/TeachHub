@@ -184,9 +184,9 @@ function GlobalEvents() {
             <div
               key={ev._id}
               onClick={() => setSelectedEvent(ev)}
-              className="group relative bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/15 rounded-3xl p-3.5 sm:p-4.5 flex flex-col md:flex-row gap-3.5 sm:gap-5 hover:shadow-xl dark:hover:shadow-2xl/20 transition-all duration-300 cursor-pointer"
+              className="group relative bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/15 rounded-3xl p-3.5 sm:p-5 flex flex-col md:flex-row gap-3.5 sm:gap-5 hover:shadow-xl dark:hover:shadow-2xl/20 transition-all duration-300 cursor-pointer"
             >
-              <div className="w-full md:w-[32%] aspect-[1.6] md:aspect-[1.4] relative rounded-2.5xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-950 flex items-center justify-center">
+              <div className="w-full md:w-[32%] aspect-[1.6] md:aspect-[1.4] relative rounded-2xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-950 flex items-center justify-center">
                 <img
                   src={getEventThumbnail(ev)}
                   alt={ev.title}
@@ -200,12 +200,12 @@ function GlobalEvents() {
                 
                 {/* Status Badge */}
                 {activeTab === "completed" ? (
-                  <span className="absolute top-3 left-3 px-2.5 py-1 bg-emerald-500/90 text-white text-[9px] font-extrabold rounded-full backdrop-blur-md shadow-sm flex items-center gap-1">
-                    <FaCheckCircle className="text-[9px]" /> Completed
+                  <span className="absolute top-3 left-3 px-2.5 py-1 bg-emerald-500/90 text-white text-[11px] font-extrabold rounded-full backdrop-blur-md shadow-sm flex items-center gap-1">
+                    <FaCheckCircle className="text-[11px]" /> Completed
                   </span>
                 ) : (
-                  <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#7C3AED]/90 text-white text-[9px] font-extrabold rounded-full backdrop-blur-md shadow-sm flex items-center gap-1">
-                    <FaClock className="text-[9px]" /> Upcoming
+                  <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#7C3AED]/90 text-white text-[11px] font-extrabold rounded-full backdrop-blur-md shadow-sm flex items-center gap-1">
+                    <FaClock className="text-[11px]" /> Upcoming
                   </span>
                 )}
 
@@ -234,8 +234,8 @@ function GlobalEvents() {
                       </div>
                       <div className="flex flex-col min-w-0">
                         <h4 className="text-xs font-black text-slate-800 dark:text-white truncate">{ev.schoolName}</h4>
-                        <p className="text-[10px] text-slate-450 dark:text-slate-500 font-bold flex items-center gap-1 mt-0.5">
-                          <FaMapMarkerAlt className="text-[9px] shrink-0 text-slate-400" />
+                        <p className="text-[10px] text-slate-500 dark:text-slate-500 font-bold flex items-center gap-1 mt-0.5">
+                          <FaMapMarkerAlt className="text-[11px] shrink-0 text-slate-400" />
                           <span className="truncate">{ev.location || getSchoolLocation(ev.schoolName)}</span>
                         </p>
                       </div>
@@ -246,12 +246,12 @@ function GlobalEvents() {
                     {ev.title}
                   </h3>
 
-                  <p className="text-[11px] text-slate-655 dark:text-slate-400 font-medium leading-relaxed mt-2.5 line-clamp-2 md:line-clamp-3">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-relaxed mt-2.5 line-clamp-2 md:line-clamp-3">
                     {ev.description || "No description provided. Experience this event through our portal highlights."}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 text-[10px] text-slate-505 dark:text-slate-400 font-black mt-5 pt-3.5 border-t border-slate-100 dark:border-white/5">
+                <div className="flex items-center gap-4 text-[10px] text-slate-500 dark:text-slate-400 font-black mt-5 pt-3.5 border-t border-slate-100 dark:border-white/5">
                   <span className="flex items-center gap-1.5">
                     <FaCalendarAlt className="text-[11px] text-slate-400" />
                     {formatDate(ev.eventDate)}
@@ -268,7 +268,7 @@ function GlobalEvents() {
       ) : (
         <div className="text-center py-20 bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-3xl p-8 select-none">
           <FaCalendarAlt className="text-slate-300 dark:text-slate-700 text-5xl mx-auto mb-4" />
-          <p className="text-xs text-slate-450 dark:text-slate-400 font-black">
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-black">
             No {activeTab === "upcoming" ? "upcoming" : "completed"} events match your query.
           </p>
           
@@ -327,7 +327,7 @@ function GlobalEvents() {
               </div>
 
               {(selectedEvent.status === "completed" || activeTab === "completed") && (
-                <div className="border-t border-slate-150 dark:border-white/5 pt-4">
+                <div className="border-t border-slate-100 dark:border-white/5 pt-4">
                   <EventGallery event={selectedEvent} api={API} />
                 </div>
               )}

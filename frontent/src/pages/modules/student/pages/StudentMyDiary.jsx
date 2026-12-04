@@ -25,32 +25,25 @@ import {
   FaChevronRight,
   FaCheck,
   FaExternalLinkAlt,
-  FaPenNib
+  FaPenNib,
+  FaChevronLeft
 } from "react-icons/fa";
-import { useTheme } from "../../../../context/ThemeContext";
 import API_URL from "../../../../config/api";
+import { SORA, CARD, INPUT, TONES } from "../components/studentTheme";
+import { PageHeader, ProgressBar, Pill, EmptyState, Skeleton, Segmented, Sheet } from "../components/StudentUI";
 
-const SORA = "'Sora', sans-serif";
 
-// Helper: Get subject visuals and icon
+// Helper: Get subject icon and colour tone
 const getSubjectIcon = (subjectName) => {
   const clean = (subjectName || "").toLowerCase();
-  if (clean.includes("hindi") || clean.includes("sanskrit")) {
-    return { icon: <FaBook className="text-pink-500" />, bg: "bg-pink-500/10 border-pink-500/20 text-pink-600 dark:text-pink-400" };
-  }
-  if (clean.includes("english") || clean.includes("lit")) {
-    return { icon: <FaPencilAlt className="text-blue-500" />, bg: "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400" };
-  }
-  if (clean.includes("math") || clean.includes("stat")) {
-    return { icon: <FaLightbulb className="text-purple-500" />, bg: "bg-purple-500/10 border-purple-500/20 text-purple-600 dark:text-purple-400" };
-  }
+  if (clean.includes("hindi") || clean.includes("sanskrit")) return { icon: <FaBook />, tone: "rose" };
+  if (clean.includes("english") || clean.includes("lit")) return { icon: <FaPencilAlt />, tone: "blue" };
+  if (clean.includes("math") || clean.includes("stat")) return { icon: <FaLightbulb />, tone: "purple" };
   if (clean.includes("evs") || clean.includes("science") || clean.includes("chem") || clean.includes("physics") || clean.includes("bio")) {
-    return { icon: <FaFlask className="text-emerald-500" />, bg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400" };
+    return { icon: <FaFlask />, tone: "emerald" };
   }
-  if (clean.includes("social") || clean.includes("history") || clean.includes("geography")) {
-    return { icon: <FaGlobe className="text-amber-500" />, bg: "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400" };
-  }
-  return { icon: <FaGraduationCap className="text-indigo-500" />, bg: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400" };
+  if (clean.includes("social") || clean.includes("history") || clean.includes("geography")) return { icon: <FaGlobe />, tone: "amber" };
+  return { icon: <FaGraduationCap />, tone: "indigo" };
 };
 
 // Helper: Get type badge icon and styling
@@ -94,13 +87,12 @@ const formatDateLabel = (dateStr) => {
   try {
     const d = new Date(dateStr);
     return d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
-  } catch (e) {
+  } catch {
     return dateStr;
   }
 };
 
 export default function StudentMyDiary() {
-  const { theme } = useTheme();
   const API = API_URL;
 
   // State
@@ -257,448 +249,270 @@ export default function StudentMyDiary() {
       .finally(() => setActionLoading(false));
   };
 
+  const todayIso = new Date().toISOString().split("T")[0];
+  const shiftDate = (days) => {
+    const d = new Date(`${selectedDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    setSelectedDate(d.toISOString().split("T")[0]);
+  };
+  const isDone = (hw) => hw.status === "Completed" || hw.status === "Submitted" || hw.status === "Reviewed";
+  const total = diaryData.summary?.totalHomework || 0;
+  const completed = diaryData.summary?.completed || 0;
+  const pending = diaryData.summary?.pending || 0;
+  const donePct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const classLine = [diaryData.className && `Class ${diaryData.className}`, diaryData.section && `Section ${diaryData.section}`]
+    .filter(Boolean)
+    .join(" · ");
+
+  const signatureForm = (hw, compact) => (
+    <div className="rounded-2xl bg-purple-500/5 dark:bg-purple-500/10 border border-purple-500/15 p-3.5 space-y-2.5">
+      <p className="text-sm font-bold text-purple-700 dark:text-purple-300 flex items-center gap-2">
+        <FaPenNib className="text-xs" /> Parent signature needed
+      </p>
+      {!compact && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">A parent or guardian types their full name to sign off this homework.</p>
+      )}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          placeholder="Parent's full name"
+          aria-label="Parent's full name"
+          autoComplete="name"
+          value={parentNameInputs[hw._id] || ""}
+          onChange={(e) => setParentNameInputs({ ...parentNameInputs, [hw._id]: e.target.value })}
+          className={`${INPUT} sm:flex-1`}
+        />
+        <button
+          type="button"
+          onClick={() => handleMarkCompletedWithSignature(hw._id)}
+          disabled={actionLoading}
+          className="h-11 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition"
+        >
+          {actionLoading ? <FaSpinner className="animate-spin text-xs" /> : <FaCheck className="text-xs" />} Sign
+        </button>
+      </div>
+    </div>
+  );
+
+  const signedBox = (hw) => (
+    <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3.5 flex items-center gap-3">
+      <span className="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
+        <FaPenNib className="text-xs" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Signed by parent</p>
+        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{hw.parentSignatureName || "Parent / Guardian"}</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-4 sm:space-y-6 text-left select-none pb-12 px-1 sm:px-0">
-      {/* Toast Notification Banner */}
+    <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-5 text-left pb-10">
       {toastMessage && (
-        <div className="fixed top-6 right-4 sm:right-6 z-50 bg-slate-900 text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce border border-white/20 text-xs sm:text-sm font-bold">
-          <span>{toastMessage}</span>
+        <div role="status" className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-2xl text-sm font-bold max-w-[90vw] animate-fadeIn">
+          {toastMessage}
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-gradient-to-r from-violet-600/10 via-indigo-600/10 to-sky-500/10 dark:from-violet-500/15 dark:to-sky-500/15 p-4 sm:p-6 rounded-2.5xl sm:rounded-3xl border border-violet-500/20 relative overflow-hidden">
-        <div className="space-y-1 z-10">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-[#7C3AED] text-white shadow-sm">
-              DAILY HOMEWORK
-            </span>
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              Academic Year 2026
-            </span>
+      <PageHeader
+        icon={<FaBook />}
+        title="My Diary"
+        subtitle={[diaryData.schoolName, classLine].filter(Boolean).join(" · ") || "Your daily homework in one place"}
+      />
+
+      {/* Date bar */}
+      <section className={`${CARD} p-3 flex items-center gap-2`}>
+        <button
+          type="button"
+          onClick={() => shiftDate(-1)}
+          aria-label="Previous day"
+          className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <FaChevronLeft className="text-xs" />
+        </button>
+        <label className="relative flex-1 min-w-0 h-11 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03]">
+          <span className="text-base font-black text-slate-900 dark:text-white leading-none flex items-center gap-2">
+            <FaCalendarAlt className="text-xs text-purple-600 dark:text-purple-300" /> {formatDateLabel(selectedDate)}
+          </span>
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">Tap to pick a date</span>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+            aria-label="Diary date"
+            className="absolute inset-0 opacity-0 cursor-pointer"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => shiftDate(1)}
+          aria-label="Next day"
+          className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <FaChevronRight className="text-xs" />
+        </button>
+        {selectedDate !== todayIso && (
+          <button
+            type="button"
+            onClick={() => handleQuickDateChange("today")}
+            className="h-11 px-3.5 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            Today
+          </button>
+        )}
+      </section>
+
+      {/* Summary */}
+      <section className={`${CARD} p-4 sm:p-5`}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-base font-black text-slate-900 dark:text-white">
+              {total === 0 ? "No homework" : `${completed} of ${total} done`}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {diaryData.summary?.subjectsCount || 0} subjects · {pending} pending
+            </p>
           </div>
-          <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            MyDiary
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-350 font-semibold">
-            Your Daily Homework at One Place
-          </p>
+          <span className={`text-2xl font-black ${donePct === 100 && total > 0 ? TONES.emerald.text : "text-slate-900 dark:text-white"}`}>{donePct}%</span>
         </div>
+        <ProgressBar value={donePct} tone={donePct === 100 ? "emerald" : "purple"} className="mt-3" />
+      </section>
 
-        {/* School & Class Badge Cards */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 z-10 shrink-0">
-          <div className="bg-white/80 dark:bg-[#0B132A]/80 backdrop-blur-md px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl border border-slate-200/80 dark:border-white/10 flex items-center gap-2 shadow-sm flex-1 sm:flex-none min-w-[130px]">
-            <FaSchool className="text-indigo-500 text-xs shrink-0" />
-            <div className="min-w-0">
-              <p className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase leading-none">School</p>
-              <p className="text-xs font-black text-slate-800 dark:text-white leading-tight mt-0.5 truncate">
-                {diaryData.schoolName || "Your School"}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white/80 dark:bg-[#0B132A]/80 backdrop-blur-md px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl border border-slate-200/80 dark:border-white/10 flex items-center gap-2 shadow-sm flex-1 sm:flex-none min-w-[130px]">
-            <FaGraduationCap className="text-amber-500 text-xs shrink-0" />
-            <div className="min-w-0">
-              <p className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase leading-none">Class</p>
-              <p className="text-xs font-black text-slate-800 dark:text-white leading-tight mt-0.5 truncate">
-                {diaryData.className} - Sec {diaryData.section}
-              </p>
-            </div>
-          </div>
+      {/* Search & filters */}
+      <div className="space-y-2.5">
+        <div className="relative">
+          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
+          <input
+            type="search"
+            placeholder="Search subject, topic or teacher"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className={`${INPUT} pl-10`}
+          />
         </div>
-      </div>
-
-      {/* Date Navigation & Control Bar */}
-      <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/10 rounded-2.5xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm space-y-3 sm:space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Quick Date Pills & Date Picker */}
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <button
-              onClick={() => handleQuickDateChange("today")}
-              className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex-1 sm:flex-none text-center ${
-                selectedDate === new Date().toISOString().split("T")[0]
-                  ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/25"
-                  : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10"
-              }`}
-            >
-              Today
-            </button>
-            <button
-              onClick={() => handleQuickDateChange("yesterday")}
-              className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex-1 sm:flex-none text-center ${
-                selectedDate ===
-                new Date(Date.now() - 86400000).toISOString().split("T")[0]
-                  ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/25"
-                  : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10"
-              }`}
-            >
-              Yesterday
-            </button>
-
-            {/* Custom Date Input */}
-            <div className="relative w-full sm:w-auto mt-1 sm:mt-0">
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full sm:w-auto px-3 py-1.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-[#7C3AED] cursor-pointer"
-              />
-            </div>
-          </div>
-
-          <div className="text-left sm:text-right flex items-center justify-between sm:block border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100 dark:border-white/5">
-            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-slate-400 block">
-              Diary Date
-            </span>
-            <span className="text-xs sm:text-sm font-black text-[#7C3AED] dark:text-[#38BDF8]">
-              {formatDateLabel(selectedDate)}
-            </span>
-          </div>
-        </div>
-
-        {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-white/5">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-            <input
-              type="text"
-              placeholder="Search homework by subject, title or teacher..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-[#7C3AED]"
-            />
-          </div>
-
-          {/* Subject & Status Dropdowns */}
-          <div className="grid grid-cols-2 sm:flex items-center gap-2">
-            {/* Subject Filter */}
+        <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
+          <Segmented
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={["All", "Pending", "Completed"].map((f) => ({ value: f, label: f }))}
+          />
+          {uniqueSubjects.length > 1 && (
             <select
               value={selectedSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/10 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer truncate"
+              aria-label="Subject"
+              className={`${INPUT} sm:w-52 cursor-pointer`}
             >
-              <option value="All">All Subjects</option>
+              <option value="All">All subjects</option>
               {uniqueSubjects.map((subj) => (
-                <option key={subj} value={subj}>
-                  {subj}
-                </option>
+                <option key={subj} value={subj}>{subj}</option>
               ))}
             </select>
-
-            {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/10 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer truncate"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="Completed">Completed</option>
-            </select>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Summary Stats Cards Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3.5">
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/10 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-sm flex items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-            📚
-          </div>
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[10px] text-slate-400 font-extrabold uppercase tracking-wide truncate">Total Homework</p>
-            <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
-              {diaryData.summary?.totalHomework || 0}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/10 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-sm flex items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-            🟢
-          </div>
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[10px] text-slate-400 font-extrabold uppercase tracking-wide truncate">Completed</p>
-            <p className="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 leading-tight">
-              {diaryData.summary?.completed || 0}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/10 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-sm flex items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-            🟠
-          </div>
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[10px] text-slate-400 font-extrabold uppercase tracking-wide truncate">Pending</p>
-            <p className="text-base sm:text-xl font-black text-amber-600 dark:text-amber-400 leading-tight">
-              {diaryData.summary?.pending || 0}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/10 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-sm flex items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-            📑
-          </div>
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[10px] text-slate-400 font-extrabold uppercase tracking-wide truncate">Subjects</p>
-            <p className="text-base sm:text-xl font-black text-purple-600 dark:text-purple-400 leading-tight">
-              {diaryData.summary?.subjectsCount || 0}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
+      {/* Homework list */}
       {loading ? (
-        <div className="py-20 text-center flex flex-col items-center justify-center space-y-3">
-          <FaSpinner className="text-3xl text-[#7C3AED] animate-spin" />
-          <p className="text-xs font-bold text-slate-400">Loading daily diary records...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Skeleton className="h-52" />
+          <Skeleton className="h-52" />
         </div>
       ) : filteredHomeworks.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredHomeworks.map((hw) => {
             const visual = getSubjectIcon(hw.subjectName);
-            const isCompleted = hw.status === "Completed" || hw.status === "Submitted" || hw.status === "Reviewed";
-
-            const statusBadge = isCompleted
-              ? { text: "Completed", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20", icon: "🟢" }
-              : { text: "Pending", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20", icon: "🟠" };
-
+            const done = isDone(hw);
             return (
-              <div
-                key={hw._id}
-                className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/10 rounded-2.5xl sm:rounded-3xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-3.5 relative group"
-              >
-                {/* Header: Subject & Status */}
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-base sm:text-lg shrink-0 border ${visual.bg}`}>
-                      {visual.icon}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate">
-                        {hw.subjectName}
-                      </h3>
-                      <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center gap-1 mt-0.5 truncate">
-                        <FaUserTie className="text-[9px] text-indigo-400 shrink-0" />
-                        Teacher: <span className="font-extrabold text-slate-700 dark:text-slate-300 truncate">{hw.teacherName}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-black border uppercase tracking-wider flex items-center gap-1 shrink-0 ${statusBadge.style}`}>
-                    <span>{statusBadge.icon}</span>
-                    <span>{statusBadge.text}</span>
+              <article key={hw._id} className={`${CARD} p-4 sm:p-5 flex flex-col gap-3.5`}>
+                <div className="flex items-start gap-3">
+                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center text-base shrink-0 ${TONES[visual.tone].soft}`}>
+                    {visual.icon}
                   </span>
-                </div>
-
-                {/* Title & Instructions */}
-                <div className="space-y-2 py-0.5">
-                  <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-150 leading-snug">
-                    {hw.title}
-                  </h4>
-                  <div className="text-xs text-slate-550 dark:text-slate-400 font-medium space-y-1 leading-relaxed bg-slate-50 dark:bg-white/[0.02] p-3 rounded-2xl border border-slate-100 dark:border-white/5 whitespace-pre-line max-h-32 overflow-y-auto">
-                    {hw.description}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-base font-bold text-slate-900 dark:text-white truncate">{hw.subjectName}</p>
+                      <Pill tone={done ? "emerald" : "amber"} className="shrink-0">
+                        {done ? <FaCheckCircle /> : <FaClock />} {done ? "Done" : "Pending"}
+                      </Pill>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1.5">
+                      <FaUserTie className="text-[10px] shrink-0" /> {hw.teacherName}
+                    </p>
                   </div>
                 </div>
 
-                {/* Types Chips */}
+                <button
+                  type="button"
+                  onClick={() => { setSelectedHomework(hw); setShowDetailModal(true); }}
+                  className="text-left rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 p-3.5 hover:border-purple-300 dark:hover:border-purple-500/40 transition cursor-pointer"
+                >
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{hw.title}</p>
+                  {hw.description && (
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line line-clamp-3">{hw.description}</p>
+                  )}
+                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-purple-600 dark:text-purple-300">
+                    Read more <FaChevronRight className="text-[11px]" />
+                  </span>
+                </button>
+
                 {hw.types && hw.types.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {hw.types.map((typeStr, idx) => {
                       const badge = getTypeBadge(typeStr);
                       return (
-                        <span
-                          key={idx}
-                          className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl border flex items-center gap-1 ${badge.style}`}
-                        >
-                          <span>{badge.icon}</span>
-                          <span>{badge.label}</span>
+                        <span key={idx} className={`text-xs font-semibold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${badge.style}`}>
+                          <span aria-hidden="true">{badge.icon}</span> {badge.label}
                         </span>
                       );
                     })}
                   </div>
                 )}
 
-                {/* Parent Signature Section */}
-                {isCompleted ? (
-                  <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-2xl flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <FaPenNib className="text-emerald-500 text-xs shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-extrabold uppercase tracking-wider leading-none">
-                          Parent Signature
-                        </p>
-                        <p className="text-xs font-black text-slate-800 dark:text-white mt-0.5 truncate">
-                          {hw.parentSignatureName || "Signed by Parent"}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 bg-white dark:bg-emerald-950 px-2 py-0.5 rounded-lg border border-emerald-500/20 shrink-0">
-                      ✅ COMPLETED
-                    </span>
-                  </div>
-                ) : (
-                  <div className="bg-purple-500/5 dark:bg-white/[0.02] border border-purple-500/20 p-3 sm:p-3.5 rounded-2xl space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-[#7C3AED] dark:text-[#38BDF8] flex items-center gap-1.5">
-                        <FaPenNib /> Parent Signature Required
-                      </span>
-                      <span className="text-[10px] font-extrabold text-amber-500">Pending</span>
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                      Parent must sign (enter name) to complete today's homework.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        placeholder="Enter Parent's Full Name (Signature)..."
-                        value={parentNameInputs[hw._id] || ""}
-                        onChange={(e) => setParentNameInputs({ ...parentNameInputs, [hw._id]: e.target.value })}
-                        className="w-full sm:flex-1 px-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-[#7C3AED]"
-                      />
-                      <button
-                        onClick={() => handleMarkCompletedWithSignature(hw._id)}
-                        disabled={actionLoading}
-                        className="w-full sm:w-auto px-4 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-xl text-xs font-black transition shadow-md flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-                      >
-                        <FaCheck className="text-xs" /> Submit Signature
-                      </button>
-                    </div>
-                  </div>
+                {done ? signedBox(hw) : signatureForm(hw, true)}
+
+                {(hw.dueDate || hw.homeworkDate) && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <FaClock className="text-[10px]" /> Due {hw.dueDate || hw.homeworkDate}
+                  </p>
                 )}
-
-                {/* Footer Meta & View Details */}
-                <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-400 font-semibold text-[10px] sm:text-[11px]">
-                    <FaClock className="text-[10px]" />
-                    <span>Due: {hw.dueDate || hw.homeworkDate}</span>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setSelectedHomework(hw);
-                      setShowDetailModal(true);
-                    }}
-                    className="text-[11px] font-extrabold text-[#7C3AED] dark:text-[#38BDF8] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    View Details <FaChevronRight className="text-[9px]" />
-                  </button>
-                </div>
-              </div>
+              </article>
             );
           })}
         </div>
       ) : (
-        /* Empty State */
-        <div className="py-16 sm:py-20 bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/10 rounded-3xl text-center space-y-4 shadow-sm px-4">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-violet-500/10 text-[#7C3AED] dark:text-[#38BDF8] border border-violet-500/20 flex items-center justify-center text-xl sm:text-2xl mx-auto">
-            📖
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-black text-slate-800 dark:text-white">
-              No Homework Recorded
-            </h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
-              There is no homework assigned for {formatDateLabel(selectedDate)} matching your search criteria.
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          icon={<FaBook />}
+          title="No homework"
+          subtitle={`Nothing assigned for ${formatDateLabel(selectedDate).toLowerCase() === "today" ? "today" : formatDateLabel(selectedDate)}${searchQuery || statusFilter !== "All" || selectedSubject !== "All" ? " with these filters" : ""}.`}
+        />
       )}
 
-      {/* DETAIL MODAL */}
-      {showDetailModal && selectedHomework && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-base border ${getSubjectIcon(selectedHomework.subjectName).bg}`}>
-                  {getSubjectIcon(selectedHomework.subjectName).icon}
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    {selectedHomework.subjectName} Homework
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-bold">
-                    Teacher: {selectedHomework.teacherName}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition"
-              >
-                <FaTimes />
-              </button>
+      {/* Detail sheet */}
+      <Sheet
+        open={showDetailModal && !!selectedHomework}
+        onClose={() => setShowDetailModal(false)}
+        title={`${selectedHomework?.subjectName || ""} homework`}
+        subtitle={selectedHomework?.teacherName}
+      >
+        {selectedHomework && (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Topic</p>
+              <p className="mt-1 text-base font-bold text-slate-900 dark:text-white">{selectedHomework.title}</p>
             </div>
-
-            {/* Title & Description */}
-            <div className="space-y-3">
+            {selectedHomework.description && (
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Topic</span>
-                <h4 className="text-sm font-black text-slate-800 dark:text-white">
-                  {selectedHomework.title}
-                </h4>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Homework Details</span>
-                <div className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed bg-slate-50 dark:bg-white/[0.02] p-4 rounded-2xl border border-slate-100 dark:border-white/5 whitespace-pre-line">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Details</p>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 p-3.5">
                   {selectedHomework.description}
-                </div>
-              </div>
-            </div>
-
-            {/* Parent Signature inside modal */}
-            {selectedHomework.status === "Completed" ? (
-              <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl space-y-1">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                  <FaPenNib /> Parent Signature Verified
                 </p>
-                <p className="text-xs font-black text-slate-800 dark:text-white">
-                  ✒️ Signed by: {selectedHomework.parentSignatureName || "Parent / Guardian"}
-                </p>
-              </div>
-            ) : (
-              <div className="p-4 bg-purple-500/5 dark:bg-white/[0.02] border border-purple-500/20 rounded-2xl space-y-3">
-                <p className="text-xs font-black text-[#7C3AED] dark:text-[#38BDF8] flex items-center gap-1.5">
-                  <FaPenNib /> Parent Signature Form
-                </p>
-                <input
-                  type="text"
-                  placeholder="Enter Parent's Full Name (Signature)..."
-                  value={parentNameInputs[selectedHomework._id] || ""}
-                  onChange={(e) => setParentNameInputs({ ...parentNameInputs, [selectedHomework._id]: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-[#7C3AED]"
-                />
-                <button
-                  onClick={() => handleMarkCompletedWithSignature(selectedHomework._id)}
-                  disabled={actionLoading}
-                  className="w-full py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-xl text-xs font-black transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <FaCheck /> Submit Parent Signature & Mark Complete
-                </button>
               </div>
             )}
-
-            {/* Modal Close Action */}
-            <div className="pt-3 border-t border-slate-100 dark:border-white/5 flex justify-end">
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl text-xs font-bold transition cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
+            {isDone(selectedHomework) ? signedBox(selectedHomework) : signatureForm(selectedHomework, false)}
           </div>
-        </div>
-      )}
+        )}
+      </Sheet>
     </div>
   );
 }

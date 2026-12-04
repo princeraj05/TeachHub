@@ -20,11 +20,14 @@ import {
   FaTimes,
   FaChartPie,
   FaFlask,
-  FaGlobe
+  FaGlobe,
+  FaFileAlt,
+  FaBook
 } from "react-icons/fa";
 import API_URL from "../../../../config/api";
+import { SORA, CARD } from "../components/studentTheme";
+import { PageHeader, Pill, EmptyState, Segmented, NavTile } from "../components/StudentUI";
 
-const SORA = "'Sora', sans-serif";
 
 const normalizeSubjectName = (name) => {
   if (!name) return "";
@@ -53,6 +56,27 @@ const isSubjectMatch = (name1, name2) => {
   return false;
 };
 
+// Live camera preview shown during proctored online exams
+const VideoPreview = ({ stream }) => {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    if (videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
+    }
+  }, [stream]);
+
+  return (
+    <video
+      ref={videoRef}
+      autoPlay
+      playsInline
+      muted
+      className="w-40 h-28 rounded-2xl object-cover border-2 border-[#7C3AED] shadow-2xl scale-x-[-1]"
+    />
+  );
+};
+
 function Exam() {
   const { theme } = useTheme();
   const isDarkMode = theme === "dark";
@@ -69,6 +93,15 @@ function Exam() {
   const [testStep, setTestStep] = useState(null); // 'setup' | 'taking' | 'submitted'
   const [selectedOfflineExam, setSelectedOfflineExam] = useState(null);
   const [showOfflineModal, setShowOfflineModal] = useState(false);
+
+  // Online test-taking state (was referenced but never declared, which crashed the proctoring flow)
+  const [testPaper, setTestPaper] = useState(null);
+  const [selectedAnswers, setSelectedAnswers] = useState([]);
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [activeSection, setActiveSection] = useState("");
+  const [loadingTest, setLoadingTest] = useState(false);
+  const [submittingTest, setSubmittingTest] = useState(false);
+  const [testResult, setTestResult] = useState(null);
 
   // Proctoring states
   const [cameraActive, setCameraActive] = useState(false);
@@ -318,12 +351,12 @@ function Exam() {
     if (clean.includes("math")) {
       return {
         icon: <FaFlask className="text-xs" />,
-        style: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:text-emerald-455"
+        style: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:text-emerald-500"
       };
     }
     return {
       icon: <FaGlobe className="text-xs" />,
-      style: "bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:text-blue-455"
+      style: "bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:text-blue-500"
     };
   };
 
@@ -479,243 +512,107 @@ function Exam() {
   };
 
   return (
-    <div style={{ fontFamily: SORA }}>      {/* General view (no active test taking) */}
+    <div style={{ fontFamily: SORA }} className="pb-10">
+      {/* General view (no active test taking) */}
       {!activeTest && (
-        <div className="space-y-6">
-          
-          {/* Exam Schedule Overview Panel */}
-          <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-white/5">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">Exam Schedule Overview</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Filter by status to view schedule details and scores</p>
-              </div>
-              
-              {/* Status toggle pills selector */}
-              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-[#0B132A] p-1 rounded-xl border border-slate-250/60 dark:border-white/[0.04] select-none self-start sm:self-auto">
-                {["All", "Upcoming", "Completed", "Cancelled"].map((filter) => {
-                  const isActive = activeFilter === filter;
-                  return (
-                    <button
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                        isActive
-                          ? "bg-[#2563EB] text-white shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      {filter}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+        <div className="max-w-5xl mx-auto space-y-5 text-left">
+          <PageHeader icon={<FaFileAlt />} title="Exams" subtitle="Your exam schedule and scores" />
 
-            {/* Term Filter Pills Selector */}
-            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 bg-slate-50 dark:bg-white/5 p-1.5 rounded-2xl border border-slate-200/60 dark:border-white/10 select-none mb-4">
-              {[
-                { id: "ALL", label: "All Terms" },
-                { id: "THREE_MONTH", label: "3-Month" },
-                { id: "SIX_MONTH", label: "6-Month" },
-                { id: "NINE_MONTH", label: "9-Month" },
-                { id: "FINAL_YEAR", label: "Final Year" }
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setTermFilter(t.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    termFilter === t.id
-                      ? "bg-[#7C3AED] text-white shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {/* 2-Column Desktop / 1-Column Mobile Grid Cards */}
+          <div className="space-y-2.5">
+            <Segmented
+              value={activeFilter}
+              onChange={setActiveFilter}
+              options={["All", "Upcoming", "Completed", "Cancelled"].map((f) => ({ value: f, label: f }))}
+            />
             <div>
-              {filteredExamsList.length === 0 ? (
-                <div className="text-center py-14 text-slate-450 dark:text-slate-500 font-bold text-xs flex flex-col items-center gap-2 select-none">
-                  <FaBookOpen className="text-2xl text-slate-300 dark:text-slate-700" />
-                  <span>No exams found matching status "{activeFilter}".</span>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {filteredExamsList.map((exam) => {
-                    const isCompleted = exam.status === "Completed";
-                    const visuals = getSubjectVisuals(exam.subject);
-                    
-                    return (
-                      <div
-                        key={exam._id}
-                        onClick={() => {
-                          if (exam.status === "Upcoming") {
-                            handleLaunchExam(exam);
-                          }
-                        }}
-                        className={`group relative bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C3AED]/40 dark:hover:border-[#7C3AED]/40 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between ${
-                          exam.status === "Upcoming" ? "cursor-pointer" : "opacity-90"
-                        }`}
-                      >
-                        <div>
-                          {/* Top Header: Icon, Subject Title, Badge */}
-                          <div className="flex items-start justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-3">
-                              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${visuals.style}`}>
-                                {visuals.icon}
-                              </div>
-                              <div>
-                                <span className="inline-block px-2 py-0.5 text-[8px] font-black uppercase tracking-wider rounded bg-purple-500/10 text-[#7C3AED] dark:text-[#A78BFA] border border-[#7C3AED]/20">
-                                  {exam.isAdmission ? "ADMISSION" : "INTERNAL"}
-                                </span>
-                                <h4 className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#7C3AED] dark:group-hover:text-[#A78BFA] transition-colors leading-tight line-clamp-1 mt-0.5">
-                                  {exam.subject}
-                                </h4>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Meta details grid box */}
-                          <div className="grid grid-cols-2 gap-2.5 bg-slate-50 dark:bg-white/[0.02] p-3.5 rounded-2xl border border-slate-100 dark:border-white/[0.04] text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-4">
-                            <div>
-                              <span className="text-[9px] text-slate-400 dark:text-slate-500 block uppercase font-black tracking-wider mb-0.5 flex items-center gap-1">
-                                <FaCalendarAlt className="text-slate-400 text-[10px]" /> DATE & DAY
-                              </span>
-                              <span className="font-black text-slate-900 dark:text-white text-xs block truncate">
-                                {formatExamDate(exam.date)}
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-bold block">{formatExamDay(exam.date)}</span>
-                            </div>
-                            <div>
-                              <span className="text-[9px] text-slate-400 dark:text-slate-500 block uppercase font-black tracking-wider mb-0.5 flex items-center gap-1">
-                                <FaClock className="text-slate-400 text-[10px]" /> TIME & DURATION
-                              </span>
-                              <span className="font-black text-slate-900 dark:text-white text-xs block truncate">
-                                {formatExamTime(exam)}
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-bold block">{exam.duration}</span>
-                            </div>
-                            <div className="col-span-2 pt-2 border-t border-slate-200/50 dark:border-white/5">
-                              <span className="text-[9px] text-slate-400 dark:text-slate-500 block uppercase font-black tracking-wider mb-0.5 flex items-center gap-1">
-                                <FaDesktop className="text-slate-400 text-[10px]" /> VENUE / MODE
-                              </span>
-                              <span className="font-black text-slate-900 dark:text-white text-xs flex items-center gap-1">
-                                {exam.mode === "online" ? (
-                                  <span className="text-[#7C3AED] dark:text-[#A78BFA] flex items-center gap-1">💻 ONLINE PROCTORED</span>
-                                ) : (
-                                  <span>🏫 {exam.room} • OFFLINE</span>
-                                )}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Footer Status / Score Row */}
-                        <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-white/5">
-                          {isCompleted ? (
-                            <div className="flex items-center justify-between w-full select-none">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 uppercase">
-                                Completed
-                              </span>
-                              {exam.isAbsent ? (
-                                <span className="text-xs text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2.5 py-1 rounded-lg border border-rose-500/20">
-                                  Not Taken
-                                </span>
-                              ) : (exam.score !== undefined && exam.score !== null) || (exam.marksObtained !== undefined && exam.marksObtained !== null) ? (
-                                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-black font-mono bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                                  Score: {exam.score !== undefined && exam.score !== null ? exam.score : Math.round((exam.marksObtained / (exam.total || 100)) * 100)}%
-                                </span>
-                              ) : (
-                                <span className="text-xs text-slate-400 dark:text-slate-500 font-bold bg-slate-100 dark:bg-white/5 px-2.5 py-1 rounded-lg">
-                                  Not Taken
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between w-full select-none">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black border bg-purple-500/10 text-[#7C3AED] dark:text-[#A78BFA] border-[#7C3AED]/20 uppercase">
-                                Upcoming
-                              </span>
-                              <span className="text-[11px] font-black text-[#7C3AED] dark:text-[#A78BFA] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                                Start / Details <FaChevronRight className="text-[10px]" />
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <Segmented
+                value={termFilter}
+                onChange={setTermFilter}
+                options={[
+                  { value: "ALL", label: "All terms" },
+                  { value: "THREE_MONTH", label: "3-Month" },
+                  { value: "SIX_MONTH", label: "6-Month" },
+                  { value: "NINE_MONTH", label: "9-Month" },
+                  { value: "FINAL_YEAR", label: "Final" }
+                ]}
+              />
             </div>
           </div>
 
-          {/* Actions Buttons Grid row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-4 sm:mt-6 select-none">
-            
-            {/* Button 1: View Timetable */}
-            <div 
-              onClick={() => navigate("/student/showtimetable")}
-              className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-[#7C3AED]/30 rounded-2.5xl sm:rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between shadow-sm cursor-pointer group transition-all"
-            >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-500/10 text-[#7C3AED] border border-[#7C3AED]/20 flex items-center justify-center mb-2 sm:mb-4">
-                <FaCalendarAlt className="text-xs sm:text-sm" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">View Timetable</h4>
-                <p className="text-[9px] sm:text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-1">See your class schedule</p>
-              </div>
-            </div>
+          {filteredExamsList.length === 0 ? (
+            <EmptyState
+              icon={<FaBookOpen />}
+              title="No exams here"
+              subtitle={activeFilter === "All" ? "Exams scheduled for your class will appear here." : `No ${activeFilter.toLowerCase()} exams for this term.`}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredExamsList.map((exam) => {
+                const isCompleted = exam.status === "Completed";
+                const isUpcoming = exam.status === "Upcoming";
+                const visuals = getSubjectVisuals(exam.subject);
+                const hasScore = (exam.score !== undefined && exam.score !== null) || (exam.marksObtained !== undefined && exam.marksObtained !== null);
+                const scorePct = exam.score !== undefined && exam.score !== null ? exam.score : Math.round((exam.marksObtained / (exam.total || 100)) * 100);
+                const Wrapper = isUpcoming ? "button" : "div";
+                return (
+                  <Wrapper
+                    key={exam._id}
+                    {...(isUpcoming ? { type: "button", onClick: () => handleLaunchExam(exam) } : {})}
+                    className={`${CARD} group p-4 text-left w-full flex flex-col gap-3.5 ${isUpcoming ? "cursor-pointer hover:border-purple-300 dark:hover:border-purple-500/40 hover:shadow-md transition" : ""}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${visuals.style}`}>{visuals.icon}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-base font-bold text-slate-900 dark:text-white truncate">{exam.subject}</p>
+                          <Pill tone={isCompleted ? "emerald" : isUpcoming ? "purple" : "slate"} className="shrink-0">{exam.status}</Pill>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          {exam.isAdmission ? "Admission test" : "School exam"} · {exam.mode === "online" ? "Online (proctored)" : `Offline${exam.room ? ` · ${exam.room}` : ""}`}
+                        </p>
+                      </div>
+                    </div>
 
-            {/* Button 2: Exam Instructions */}
-            <div 
-              onClick={() => setShowInstructionsModal(true)}
-              className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-blue-500/30 rounded-2.5xl sm:rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between shadow-sm cursor-pointer group transition-all"
-            >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center mb-2 sm:mb-4">
-                <FaBookOpen className="text-xs sm:text-sm" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Exam Instructions</h4>
-                <p className="text-[9px] sm:text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-1">Guidelines & rules</p>
-              </div>
-            </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 px-3 py-2.5">
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><FaCalendarAlt className="text-[10px]" /> {formatExamDay(exam.date)}</p>
+                        <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white truncate">{formatExamDate(exam.date)}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 px-3 py-2.5">
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><FaClock className="text-[10px]" /> {exam.duration || "Time"}</p>
+                        <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white truncate">{formatExamTime(exam)}</p>
+                      </div>
+                    </div>
 
-            {/* Button 3: Study Materials */}
-            <div 
-              onClick={() => navigate("/student/subjects")}
-              className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-amber-500/30 rounded-2.5xl sm:rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between shadow-sm cursor-pointer group transition-all"
-            >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center mb-2 sm:mb-4">
-                <FaBookOpen className="text-xs sm:text-sm" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Study Materials</h4>
-                <p className="text-[9px] sm:text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-1">Notes & resources</p>
-              </div>
+                    {isCompleted ? (
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">Your score</span>
+                        {exam.isAbsent || !hasScore ? (
+                          <Pill tone="rose">Not taken</Pill>
+                        ) : (
+                          <span className="text-lg font-black text-emerald-600 dark:text-emerald-300">{scorePct}%</span>
+                        )}
+                      </div>
+                    ) : isUpcoming ? (
+                      <span className="h-11 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-600/20">
+                        {exam.mode === "online" ? "Start / details" : "View details"} <FaChevronRight className="text-[10px]" />
+                      </span>
+                    ) : null}
+                  </Wrapper>
+                );
+              })}
             </div>
+          )}
 
-            {/* Button 4: Performance */}
-            <div 
-              onClick={() => navigate("/student/results")}
-              className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-emerald-500/30 rounded-2.5xl sm:rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between shadow-sm cursor-pointer group transition-all"
-            >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center mb-2 sm:mb-4">
-                <FaChartPie className="text-xs sm:text-sm" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Performance</h4>
-                <p className="text-[9px] sm:text-[10px] text-slate-455 dark:text-slate-500 font-semibold mt-1">Detailed analytics</p>
-              </div>
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <NavTile to="/student/showtimetable" icon={<FaCalendarAlt />} label="Timetable" desc="Your class schedule" tone="purple" />
+            <NavTile onClick={() => setShowInstructionsModal(true)} icon={<FaBookOpen />} label="Exam instructions" desc="Rules before you start" tone="blue" />
+            <NavTile to="/student/subjects" icon={<FaBook />} label="Study material" desc="Notes and chapters" tone="amber" />
+            <NavTile to="/student/results" icon={<FaChartPie />} label="Results" desc="Report cards and grades" tone="emerald" />
           </div>
 
           {/* Informational notification card alert at bottom */}
-          <div className="flex items-start gap-3 bg-blue-500/5 border border-blue-500/10 rounded-2.5xl p-4.5 text-xs text-slate-655 dark:text-slate-400 select-none">
+          <div className="flex items-start gap-3 bg-blue-500/5 border border-blue-500/10 rounded-2xl p-5 text-xs text-slate-600 dark:text-slate-400 select-none">
             <FaInfoCircle className="text-blue-500 text-sm mt-0.5 shrink-0" />
             <div className="text-left">
               <p className="font-semibold leading-relaxed">
@@ -732,7 +629,7 @@ function Exam() {
               <div className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-3xl p-6 w-full max-w-md shadow-2xl relative select-none">
                 <button
                   onClick={() => setShowInstructionsModal(false)}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-655 dark:hover:text-white cursor-pointer"
+                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                 >
                   <FaTimes className="text-sm" />
                 </button>
@@ -773,7 +670,7 @@ function Exam() {
                     setShowOfflineModal(false);
                     setSelectedOfflineExam(null);
                   }}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-655 dark:hover:text-white cursor-pointer"
+                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                 >
                   <FaTimes className="text-sm" />
                 </button>
@@ -785,15 +682,15 @@ function Exam() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">
+                      <span className="text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">
                         Offline Exam (Classroom)
                       </span>
                       {selectedOfflineExam.isAdmission ? (
-                        <span className="text-[9px] font-black uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">
+                        <span className="text-[11px] font-black uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">
                           Admission
                         </span>
                       ) : (
-                        <span className="text-[9px] font-black uppercase bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-500/20">
+                        <span className="text-[11px] font-black uppercase bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-500/20">
                           Internal
                         </span>
                       )}
@@ -812,7 +709,7 @@ function Exam() {
                 {/* Exam Details Grid */}
                 <div className="grid grid-cols-2 gap-3.5 mb-5">
                   <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06] p-3.5 rounded-2xl">
-                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
+                    <p className="text-[11px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
                       <FaCalendarAlt className="text-slate-400 text-[10px]" /> Exam Date
                     </p>
                     <p className="text-xs font-black text-slate-800 dark:text-white">
@@ -824,7 +721,7 @@ function Exam() {
                   </div>
 
                   <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06] p-3.5 rounded-2xl">
-                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
+                    <p className="text-[11px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
                       <FaClock className="text-slate-400 text-[10px]" /> Timing & Duration
                     </p>
                     <p className="text-xs font-black text-slate-800 dark:text-white">
@@ -836,7 +733,7 @@ function Exam() {
                   </div>
 
                   <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06] p-3.5 rounded-2xl">
-                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
+                    <p className="text-[11px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
                       <FaDesktop className="text-slate-400 text-[10px]" /> Venue / Room
                     </p>
                     <p className="text-xs font-black text-slate-800 dark:text-white">
@@ -846,7 +743,7 @@ function Exam() {
                   </div>
 
                   <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06] p-3.5 rounded-2xl">
-                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
+                    <p className="text-[11px] font-black uppercase text-slate-400 tracking-wider mb-1 flex items-center gap-1">
                       <FaInfoCircle className="text-slate-400 text-[10px]" /> Invigilator / Proctor
                     </p>
                     <p className="text-xs font-black text-slate-800 dark:text-white truncate">
@@ -907,7 +804,7 @@ function Exam() {
             {/* Instruction cards */}
             <div className="space-y-4 bg-slate-50 dark:bg-white/5 border border-slate-200/45 dark:border-white/10 p-5 rounded-2xl mb-6">
               <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider">Exam System Instructions</h3>
-              <ul className="text-xs text-slate-500 dark:text-slate-450 leading-relaxed list-disc pl-4 space-y-2 font-medium">
+              <ul className="text-xs text-slate-500 dark:text-slate-500 leading-relaxed list-disc pl-4 space-y-2 font-medium">
                 <li>This exam is fully monitored. Your <strong>Webcam video feed</strong> will stay floating in the corner.</li>
                 <li>You must share your <strong>Entire Screen</strong>. Window-only sharing is strictly flagged.</li>
                 <li>Closing screen sharing or disabling the webcam will result in immediate disqualification.</li>
@@ -976,7 +873,7 @@ function Exam() {
               <button
                 disabled={!cameraActive || !screenActive || loadingTest}
                 onClick={launchTestFlow}
-                className="flex-1 bg-gradient-to-r from-teal-500 to-indigo-650 hover:opacity-90 active:scale-[0.99] text-white py-3.5 rounded-2xl text-xs font-bold shadow-md shadow-teal-500/10 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 bg-gradient-to-r from-teal-500 to-indigo-600 hover:opacity-90 active:scale-[0.99] text-white py-3.5 rounded-2xl text-xs font-bold shadow-md shadow-teal-500/10 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loadingTest ? "Loading Test Paper..." : "Begin Exam"}
               </button>
@@ -1024,11 +921,11 @@ function Exam() {
                     className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap cursor-pointer flex items-center gap-2 ${
                       isSecActive
                         ? "bg-[#7C3AED] text-white dark:bg-[#38BDF8] dark:text-[#090F1C] shadow-sm"
-                        : "text-slate-550 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5"
                     }`}
                   >
                     {sec}
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${
+                    <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${
                       isSecActive 
                         ? "bg-white/20 text-white dark:bg-[#090F1C]/25 dark:text-[#090F1C]" 
                         : "bg-slate-100 dark:bg-white/10 text-slate-500"
@@ -1049,12 +946,12 @@ function Exam() {
                 <div className="border-b border-slate-100 dark:border-white/5 pb-4 mb-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] font-extrabold uppercase bg-teal-550 border border-teal-100 text-teal-600 px-3 py-1 rounded-full">
+                      <span className="text-[10px] font-extrabold uppercase bg-teal-600 border border-teal-100 text-teal-600 px-3 py-1 rounded-full">
                         {activeSection} · Question {testPaper.questions.map((q, idx) => ({ ...q, globalIdx: idx })).filter(q => (q.section || "Mathematics") === activeSection).findIndex(q => q.globalIdx === currentQIndex) + 1} of {testPaper.questions.filter(q => (q.section || "Mathematics") === activeSection).length}
                       </span>
                     </div>
                     {testPaper.negativeMarking && (
-                      <span className="text-[9px] font-black uppercase text-rose-500 bg-rose-50 dark:bg-rose-500/5 dark:text-rose-400 border border-rose-100 dark:border-rose-500/20 px-2.5 py-1 rounded-md">
+                      <span className="text-[11px] font-black uppercase text-rose-500 bg-rose-50 dark:bg-rose-500/5 dark:text-rose-400 border border-rose-100 dark:border-rose-500/20 px-2.5 py-1 rounded-md">
                         Negative: -{testPaper.negativeMarkValue}
                       </span>
                     )}
@@ -1075,7 +972,7 @@ function Exam() {
                             onClick={() => setCurrentQIndex(q.globalIdx)}
                             className={`w-8 h-8 rounded-xl font-bold text-xs flex items-center justify-center transition cursor-pointer border ${
                               isQActive
-                                ? "bg-teal-555 border-teal-600 text-white shadow-md shadow-teal-555/20"
+                                ? "bg-teal-600 border-teal-600 text-white shadow-md shadow-teal-555/20"
                                 : isAnswered
                                   ? "bg-indigo-50 border-indigo-200 text-[#7C3AED] dark:bg-[#7C3AED]/10 dark:border-[#7C3AED]/20 dark:text-[#38BDF8]"
                                   : "bg-slate-50 border-slate-200 text-slate-400 dark:bg-[#1E293B] dark:border-white/5"
@@ -1133,7 +1030,7 @@ function Exam() {
                         setActiveSection(prevQ.section || "Mathematics");
                       }
                     }}
-                    className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition disabled:opacity-30 cursor-pointer"
+                    className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition disabled:opacity-30 cursor-pointer"
                   >
                     <FaChevronLeft className="text-[10px]" /> Back
                   </button>
@@ -1168,12 +1065,12 @@ function Exam() {
 
           {/* Proctoring camera preview side panel (Right 1 col) */}
           <div className="lg:col-span-1 flex flex-col items-center gap-4 bg-slate-50 dark:bg-white/5 border border-slate-200/50 dark:border-white/10 p-4 rounded-3xl">
-            <p className="text-[9px] font-extrabold uppercase tracking-wider text-slate-450 dark:text-slate-400 flex items-center gap-1.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
               Live Monitoring
             </p>
             <VideoPreview stream={cameraStream} />
-            <div className="text-[9px] text-slate-400 font-bold text-center leading-relaxed">
+            <div className="text-[11px] text-slate-400 font-bold text-center leading-relaxed">
               Feed is synced with proctoring engine. Avoid shifting screens or looking away.
             </div>
           </div>
@@ -1191,7 +1088,7 @@ function Exam() {
             </div>
 
             <h2 className="text-lg font-black text-slate-800 dark:text-white tracking-tight">Test Evaluated Successfully!</h2>
-            <p className="text-xs text-slate-455 mt-0.5">Your examination response has been graded</p>
+            <p className="text-xs text-slate-500 mt-0.5">Your examination response has been graded</p>
 
             {/* Score box */}
             <div className="my-6 p-6 bg-slate-50 dark:bg-white/5 border border-slate-200/40 dark:border-white/10 rounded-2xl">
@@ -1199,14 +1096,14 @@ function Exam() {
               <p className="text-4xl font-black text-slate-800 dark:text-white tracking-tight my-1">
                 {testResult.score} <span className="text-lg font-bold text-slate-400">/ {testResult.total}</span>
               </p>
-              <div className="flex items-center justify-center gap-4 mt-3 text-[10px] font-bold text-slate-455">
+              <div className="flex items-center justify-center gap-4 mt-3 text-[10px] font-bold text-slate-500">
                 <span className="text-emerald-600 bg-emerald-50 dark:bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20">{testResult.correct} Correct</span>
                 <span className="text-rose-600 bg-rose-50 dark:bg-rose-500/5 px-2 py-0.5 rounded border border-rose-100 dark:border-rose-500/20">{testResult.wrong} Incorrect</span>
               </div>
             </div>
 
             {/* Final wait message */}
-            <div className="p-4 bg-teal-500/10 border border-teal-500/20 text-teal-750 dark:text-teal-400 rounded-2xl text-xs font-black leading-relaxed mb-6">
+            <div className="p-4 bg-teal-500/10 border border-teal-500/20 text-teal-700 dark:text-teal-400 rounded-2xl text-xs font-black leading-relaxed mb-6">
               Wait kro aapko kon sa class milta h
             </div>
 

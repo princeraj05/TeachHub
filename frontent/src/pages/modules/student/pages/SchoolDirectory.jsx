@@ -17,9 +17,10 @@ import {
   FaExchangeAlt
 } from "react-icons/fa";
 import API_URL from "../../../../config/api";
+import { SORA, INPUT } from "../components/studentTheme";
+import { PageHeader, EmptyState, Skeleton } from "../components/StudentUI";
 import SchoolChangeModal from "../../../../components/SchoolChangeModal";
 
-const SORA = "'Sora', sans-serif";
 
 function SchoolDirectory() {
   const navigate = useNavigate();
@@ -246,67 +247,37 @@ function SchoolDirectory() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#7C3AED] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-500 dark:text-slate-400 font-bold text-sm">Syncing school directory...</p>
+      <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-4 pb-10">
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="h-11" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Skeleton className="h-80" />
+          <Skeleton className="h-80" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ fontFamily: SORA }} className="w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-4 bg-transparent transition-all duration-200">
+    <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto pb-10 text-left">
       
-      {/* Header section with SVG illustration */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4 text-left">
-        <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#7C3AED] dark:text-[#38BDF8] mb-1">School Directory</p>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            Available Schools
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1">Explore centers and submit a request to join</p>
-        </div>
-        
-        {/* Modern school building SVG illustration */}
-        <div className="hidden sm:block shrink-0">
-          <svg className="w-28 h-28 sm:w-32 sm:h-32 text-indigo-500 drop-shadow-lg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M70 15V22H82V15H70Z" fill="#2563EB"/>
-            <path d="M70 12V32" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-            <path d="M25 45L60 30L95 45" stroke="#1D4ED8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M45 35V45" stroke="#1E40AF" strokeWidth="2"/>
-            <rect x="30" y="45" width="60" height="45" rx="4" fill="#1E3A8A" stroke="#3B82F6" strokeWidth="1.5"/>
-            <rect x="15" y="55" width="15" height="35" rx="3" fill="#172554" stroke="#1E40AF" strokeWidth="1.5"/>
-            <rect x="90" y="55" width="15" height="35" rx="3" fill="#172554" stroke="#1E40AF" strokeWidth="1.5"/>
-            <rect x="50" y="25" width="20" height="25" rx="2" fill="#1E3A8A" stroke="#3B82F6" strokeWidth="1.5"/>
-            <circle cx="60" cy="35" r="5" fill="white" stroke="#3B82F6" strokeWidth="1"/>
-            <path d="M60 32.5V35H62.5" stroke="#1E3A8A" strokeWidth="1" strokeLinecap="round"/>
-            <rect x="38" y="53" width="8" height="12" rx="1.5" fill="#60A5FA" opacity="0.8"/>
-            <rect x="74" y="53" width="8" height="12" rx="1.5" fill="#60A5FA" opacity="0.8"/>
-            <rect x="20" y="63" width="5" height="8" rx="1" fill="#3B82F6" opacity="0.8"/>
-            <rect x="95" y="63" width="5" height="8" rx="1" fill="#3B82F6" opacity="0.8"/>
-            <path d="M52 90V75C52 72.7909 53.7909 71 56 71H64C66.2091 71 68 72.7909 68 75V90H52Z" fill="#F59E0B" stroke="#D97706" strokeWidth="1.5"/>
-            <circle cx="56" cy="82" r="1" fill="white"/>
-            <circle cx="64" cy="82" r="1" fill="white"/>
-          </svg>
-        </div>
-      </div>
-
-      {/* Search toolbar */}
-      <div className="flex gap-3 mb-5 sm:mb-6">
-        <div className="relative flex-1">
-          <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none" />
+      <div className="space-y-4 mb-5">
+        <PageHeader icon={<FaSchool />} title="School Directory" subtitle="Explore schools and request to join" />
+        <div className="relative">
+          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none" />
           <input
-            type="text"
-            placeholder="Search schools, location or principal..."
+            type="search"
+            placeholder="Search school, city or principal"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 sm:py-3.5 bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/10 rounded-2xl text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-semibold text-xs shadow-sm"
+            className={`${INPUT} pl-10`}
           />
         </div>
       </div>
 
       {/* Schools Cards List */}
       {filteredSchools.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {filteredSchools.map((school) => {
             const hasActiveRequest = user && user.requestStatus !== "rejected" && ["pending", "scheduled", "exam_completed"].includes(user.requestStatus);
             const isThisApplied = user && user.requestStatus !== "rejected" && user.requestedSchool === school.name && ["pending", "scheduled", "exam_completed"].includes(user.requestStatus);
@@ -353,7 +324,7 @@ function SchoolDirectory() {
                 </div>
 
                 {/* Card Body Container */}
-                <div className="p-3.5 sm:p-5 flex flex-col gap-3.5 sm:gap-4.5 -mt-7 sm:-mt-9 relative z-10">
+                <div className="p-3.5 sm:p-5 flex flex-col gap-3.5 sm:gap-5 -mt-7 sm:-mt-9 relative z-10">
                   
                   {/* School Logo & Title Header Row */}
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
@@ -371,11 +342,7 @@ function SchoolDirectory() {
                           <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5 flex items-center gap-1.5 truncate">
                             <FaUser className="text-[10px] text-purple-500" /> Principal: {school.principalName}
                           </p>
-                        ) : (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5 flex items-center gap-1.5 truncate">
-                            <FaUser className="text-[10px] text-purple-500" /> Principal: Danny Thapar
-                          </p>
-                        )}
+                        ) : null}
                       </div>
                     </div>
 
@@ -399,8 +366,8 @@ function SchoolDirectory() {
                         <FaUser className="text-xs" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "students", school.totalStudents)}</p>
-                        <p className="text-[9px] text-slate-400 dark:text-slate-400 font-extrabold mt-1 uppercase tracking-wider truncate">Students</p>
+                        <p className="text-sm font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "students", school.totalStudents)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 truncate">Students</p>
                       </div>
                     </div>
 
@@ -410,8 +377,8 @@ function SchoolDirectory() {
                         <FaGraduationCap className="text-xs" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "teachers", school.totalTeachers)}</p>
-                        <p className="text-[9px] text-slate-400 dark:text-slate-400 font-extrabold mt-1 uppercase tracking-wider truncate">Teachers</p>
+                        <p className="text-sm font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "teachers", school.totalTeachers)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 truncate">Teachers</p>
                       </div>
                     </div>
 
@@ -421,8 +388,8 @@ function SchoolDirectory() {
                         <FaBook className="text-xs" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "classes", school.totalClasses)}</p>
-                        <p className="text-[9px] text-slate-400 dark:text-slate-400 font-extrabold mt-1 uppercase tracking-wider truncate">Classes</p>
+                        <p className="text-sm font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "classes", school.totalClasses)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 truncate">Classes</p>
                       </div>
                     </div>
 
@@ -432,8 +399,8 @@ function SchoolDirectory() {
                         <FaCalendarAlt className="text-xs" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "events", school.totalEvents)}</p>
-                        <p className="text-[9px] text-slate-400 dark:text-slate-400 font-extrabold mt-1 uppercase tracking-wider truncate">Events</p>
+                        <p className="text-sm font-black text-slate-900 dark:text-white leading-none">{getSchoolDetails(school.name, "events", school.totalEvents)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 truncate">Events</p>
                       </div>
                     </div>
                   </div>
@@ -529,10 +496,11 @@ function SchoolDirectory() {
           })}
         </div>
       ) : (
-        <div className="text-center py-16 bg-slate-50/50 dark:bg-white/[0.01] border border-slate-150 dark:border-white/5 rounded-3xl">
-          <FaSchool className="text-slate-350 dark:text-slate-700 text-5xl mx-auto mb-4" />
-          <p className="text-xs text-slate-400 dark:text-slate-500 font-bold italic">No schools registered in system.</p>
-        </div>
+        <EmptyState
+          icon={<FaSchool />}
+          title={search ? "No schools match" : "No schools yet"}
+          subtitle={search ? "Try a different name, city or principal." : "Registered schools will appear here."}
+        />
       )}
 
       {/* School Change Modal */}
@@ -589,7 +557,7 @@ function SchoolDirectory() {
 
               <form onSubmit={handleJoinSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-widest mb-2">Select Role</label>
+                  <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-600 uppercase tracking-widest mb-2">Select Role</label>
                   <div className={`grid ${gridColsClass} gap-3`}>
                     {showStudent && (
                       <button

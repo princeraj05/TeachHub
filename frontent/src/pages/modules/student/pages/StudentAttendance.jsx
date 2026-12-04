@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
+import { createPortal } from "react-dom";
 import {
   FaBookOpen,
   FaClipboardCheck,
@@ -20,14 +21,13 @@ import {
   FaHistory,
   FaExclamationTriangle
 } from "react-icons/fa";
-import { useTheme } from "../../../../context/ThemeContext";
 import API_URL from "../../../../config/api";
+import { SORA, CARD, TONES } from "../components/studentTheme";
+import { PageHeader, SectionTitle, ProgressRing, ProgressBar, Pill, EmptyState, Skeleton, Segmented } from "../components/StudentUI";
 
-const SORA = "'Sora', sans-serif";
 
 function StudentAttendance() {
   const API = API_URL;
-  const { theme } = useTheme();
 
   const [dbAttendance, setDbAttendance] = useState([]);
   const [profile, setProfile] = useState(null);
@@ -210,9 +210,15 @@ function StudentAttendance() {
 
   if (loading) {
     return (
-      <div style={{ fontFamily: SORA }} className="py-24 text-center flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#7C3AED] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider">Syncing attendance records...</p>
+      <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-4 pb-10">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-44" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
       </div>
     );
   }
@@ -220,329 +226,202 @@ function StudentAttendance() {
   const numericPresentRate = parseFloat(stats.presentRate);
   const isOverallGood = numericPresentRate >= 75;
   const isOverallZero = stats.total === 0;
+  const overallTone = isOverallZero ? "purple" : isOverallGood ? "emerald" : numericPresentRate >= 60 ? "amber" : "rose";
+
+  // How many classes are needed to reach 75%, or how many can be missed while staying above it
+  const classesNeeded = !isOverallGood && stats.total > 0 ? Math.ceil((0.75 * stats.total - stats.present) / 0.25) : 0;
+  const canMiss = isOverallGood && stats.total > 0 ? Math.floor(stats.present / 0.75 - stats.total) : 0;
+
+  const rateTone = (s) => (s.total === 0 ? "slate" : s.rate >= 75 ? "emerald" : s.rate >= 50 ? "amber" : "rose");
+  const modalRecords = selectedSubjectModal
+    ? selectedSubjectModal.records.filter((r) => modalFilter === "All" || r.status === modalFilter)
+    : [];
 
   return (
-    <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-6 text-left select-none pb-20 px-3 sm:px-4">
+    <div style={{ fontFamily: SORA }} className="w-full max-w-5xl mx-auto space-y-5 text-left pb-10">
+      <PageHeader icon={<FaClipboardCheck />} title="Attendance" subtitle="Your class-wise presence record" />
 
-      {/* ================= CLEAN COMPACT AGGREGATE ATTENDANCE HEADER CARD ================= */}
-      <div className="bg-gradient-to-br from-[#7C3AED] via-[#6366F1] to-[#38BDF8] dark:from-[#0B132A] dark:via-[#111A3A] dark:to-[#1E293B] border border-purple-500/20 dark:border-white/10 rounded-2xl p-3 sm:p-4 text-white shadow-md relative overflow-hidden">
-        {/* Background decorative glow */}
-        <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />
-
-        <div className="flex flex-row items-center justify-between gap-3 relative z-10">
-          {/* Left Section */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white text-sm sm:text-base shrink-0 shadow-sm">
-              <FaGraduationCap />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="text-xs sm:text-sm font-black text-white tracking-tight truncate">
-                  Aggregate Attendance
-                </h2>
-                <span className={`text-[8px] font-black px-1.5 py-0.5 rounded border uppercase tracking-wider ${
-                  isOverallZero
-                    ? "bg-slate-500/30 text-slate-200 border-slate-400/30"
-                    : isOverallGood
-                    ? "bg-emerald-500/30 text-emerald-200 border-emerald-400/40"
-                    : "bg-amber-500/30 text-amber-200 border-amber-400/40"
-                }`}>
-                  {isOverallZero ? "No Sessions" : isOverallGood ? "Good" : "Needs Attention"}
-                </span>
-              </div>
-              
-              <p className="text-[10px] sm:text-xs text-purple-100 dark:text-slate-300 font-medium truncate mt-0.5">
-                {stats.present} / {stats.total} Sessions Attended · Target: 75.0%
-              </p>
-            </div>
-          </div>
-
-          {/* Right Section: Percentage Badge */}
-          <div className="shrink-0 flex items-center gap-2">
-            <div className="bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
-              <span className="text-[9px] sm:text-[10px] font-bold text-purple-100 uppercase hidden xs:inline">Overall:</span>
-              <span className="text-base sm:text-lg font-black text-white font-mono leading-none">
-                {stats.presentRate}%
-              </span>
-            </div>
-
-            <div className="bg-black/20 backdrop-blur-md border border-white/20 text-white px-2 py-1 rounded-lg text-[10px] font-bold hidden sm:flex items-center gap-1">
-              <span>2026</span>
-              <span className="text-[8px] text-purple-200">▼</span>
-            </div>
+      {/* Overview */}
+      <section className={`${CARD} p-5 sm:p-6`}>
+        <div className="flex items-center gap-5">
+          <ProgressRing value={numericPresentRate} tone={overallTone} size={104} stroke={9} label="overall" />
+          <div className="min-w-0 flex-1">
+            <Pill tone={overallTone}>
+              {isOverallZero ? "No sessions yet" : isOverallGood ? "On track" : "Needs attention"}
+            </Pill>
+            <p className="mt-2 text-base font-black text-slate-900 dark:text-white leading-snug">
+              {stats.present} of {stats.total} classes attended
+            </p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              {isOverallZero
+                ? "Your attendance will appear here once teachers mark it."
+                : isOverallGood
+                  ? canMiss > 0
+                    ? `You can miss ${canMiss} more class${canMiss === 1 ? "" : "es"} and stay above 75%.`
+                    : "You are right at the 75% target. Don't miss the next class."
+                  : `Attend the next ${classesNeeded} class${classesNeeded === 1 ? "" : "es"} to reach 75%.`}
+            </p>
           </div>
         </div>
-      </div>
 
-      {/* ================= SUBJECT-WISE BREAKDOWN CARDS ================= */}
-      <div className="space-y-4 pt-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">Subject-Wise Attendance</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Select any subject card to inspect detailed session logs and history</p>
-          </div>
-          <span className="shrink-0 self-start sm:self-auto text-xs font-black text-[#7C3AED] dark:text-[#A78BFA] bg-purple-500/10 px-3 py-1 rounded-xl border border-[#7C3AED]/20">
-            {subjectBreakdown.length} Enrolled Subjects
-          </span>
+        <div className="mt-5 grid grid-cols-3 gap-2.5">
+          {[
+            { label: "Present", value: stats.present, tone: "emerald", icon: <FaCheckCircle /> },
+            { label: "Absent", value: stats.absent, tone: "rose", icon: <FaTimesCircle /> },
+            { label: "Total", value: stats.total, tone: "purple", icon: <FaCalendarAlt /> }
+          ].map((k) => (
+            <div key={k.label} className="rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5 p-3">
+              <span className={`text-sm ${TONES[k.tone].text}`}>{k.icon}</span>
+              <p className="mt-1.5 text-xl font-black text-slate-900 dark:text-white leading-none">{k.value}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{k.label}</p>
+            </div>
+          ))}
         </div>
+      </section>
 
-        {/* 2-Column Desktop / 1-Column Mobile Grid for Optimal Readability */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4.5">
+      {/* Subject-wise */}
+      <SectionTitle action={<Pill tone="purple">{subjectBreakdown.length} subjects</Pill>}>
+        Subject-wise
+      </SectionTitle>
+
+      {subjectBreakdown.length === 0 ? (
+        <EmptyState
+          icon={<FaBookOpen />}
+          title="No subjects yet"
+          subtitle="Subjects will show here once your school assigns them to your class."
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {subjectBreakdown.map((subj) => {
-            const isZero = subj.total === 0;
-            const isHigh = subj.rate >= 75;
-            const isMedium = subj.rate >= 50 && subj.rate < 75;
-
-            const ringColor = isZero
-              ? "text-slate-300 dark:text-slate-700"
-              : isHigh
-              ? "text-emerald-500"
-              : isMedium
-              ? "text-amber-500"
-              : "text-rose-500";
-
-            const cRadius = 19;
-            const cCircumference = 2 * Math.PI * cRadius;
-            const cOffset = cCircumference - (subj.rate / 100) * cCircumference;
-
+            const tone = rateTone(subj);
             return (
-              <div
+              <button
+                type="button"
                 key={subj.subject}
                 onClick={() => handleOpenSubjectModal(subj)}
-                className="group relative bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C3AED]/50 dark:hover:border-[#7C3AED]/50 rounded-2xl p-3 sm:p-3.5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between"
+                className={`${CARD} group p-4 text-left hover:border-purple-300 dark:hover:border-purple-500/40 hover:shadow-md transition-all cursor-pointer w-full`}
               >
-                <div>
-                  {/* Course Tag & Top Header */}
-                  <div className="flex items-start justify-between gap-2 mb-2.5">
-                    <div className="space-y-1 min-w-0 pr-1">
-                      <span className="inline-block px-2 py-0.5 text-[7px] sm:text-[8px] font-black uppercase tracking-wider rounded bg-purple-500/10 text-[#7C3AED] dark:text-[#A78BFA] border border-[#7C3AED]/20">
-                        COURSE
-                      </span>
-                      <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-[#7C3AED] dark:group-hover:text-[#A78BFA] transition-colors leading-tight line-clamp-1">
-                        {subj.subject}
-                      </h4>
-                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <FaChalkboardTeacher className="text-[10px] text-[#7C3AED] shrink-0" />
-                        <span className="truncate">{subj.faculty}</span>
-                      </p>
-                    </div>
-
-                    {/* Radial Percentage Gauge Ring */}
-                    <div className="relative shrink-0 w-12 h-12 flex items-center justify-center">
-                      <svg className="w-12 h-12 transform -rotate-90">
-                        <circle
-                          cx="24"
-                          cy="24"
-                          r={cRadius}
-                          className="text-slate-100 dark:text-white/10"
-                          strokeWidth="4"
-                          stroke="currentColor"
-                          fill="transparent"
-                        />
-                        <circle
-                          cx="24"
-                          cy="24"
-                          r={cRadius}
-                          className={ringColor}
-                          strokeWidth="4"
-                          strokeDasharray={cCircumference}
-                          strokeDashoffset={cOffset}
-                          strokeLinecap="round"
-                          stroke="currentColor"
-                          fill="transparent"
-                        />
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-[10px] font-black text-slate-900 dark:text-white font-mono">
-                          {subj.rateFormatted}
-                        </span>
-                      </div>
-                    </div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-base font-bold text-slate-900 dark:text-white truncate">{subj.subject}</p>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 min-w-0">
+                      <FaChalkboardTeacher className="shrink-0" />
+                      <span className="truncate">{subj.faculty.replace(/^Faculty:\s*/, "")}</span>
+                    </p>
                   </div>
-
-                  {/* Metadata Grid (Attended vs Last Session) */}
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-white/[0.02] p-2 sm:p-2.5 rounded-xl border border-slate-100 dark:border-white/[0.04] text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-2.5">
-                    <div>
-                      <span className="text-[8px] text-slate-400 dark:text-slate-500 block uppercase font-black tracking-wider mb-0.5">ATTENDED</span>
-                      <span className="font-black text-slate-900 dark:text-white font-mono text-[11px]">{subj.present} / {subj.total}</span>
-                    </div>
-                    <div>
-                      <span className="text-[8px] text-slate-400 dark:text-slate-500 block uppercase font-black tracking-wider mb-0.5">LAST SESSION</span>
-                      <span className="font-black text-slate-900 dark:text-white truncate text-[10px] block">{subj.lastAttended}</span>
-                    </div>
-                  </div>
+                  <span className={`text-lg font-black shrink-0 ${subj.total === 0 ? "text-slate-400 dark:text-slate-500" : TONES[tone].text}`}>
+                    {subj.total === 0 ? "—" : `${Math.round(subj.rate)}%`}
+                  </span>
                 </div>
-
-                {/* Card Footer Link */}
-                <div className="flex items-center justify-between text-[10px] font-black text-[#7C3AED] dark:text-[#A78BFA] pt-1.5 border-t border-slate-100 dark:border-white/5">
-                  <span>View Attendance</span>
-                  <FaChevronRight className="text-[8px] group-hover:translate-x-1 transition-transform" />
+                <ProgressBar value={subj.rate} tone={tone} className="mt-3" />
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>
+                    <strong className="font-bold text-slate-800 dark:text-slate-200">{subj.present}/{subj.total}</strong> attended
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <FaHistory className="text-[10px]" /> {subj.lastAttended}
+                    <FaChevronRight className="text-[10px] text-slate-300 dark:text-slate-600 group-hover:text-purple-500 transition" />
+                  </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
+      )}
+
+      {/* Info notice */}
+      <div className="flex items-start gap-3 rounded-2xl bg-purple-500/5 dark:bg-purple-500/10 border border-purple-500/15 p-4 text-sm text-slate-600 dark:text-slate-300">
+        <FaInfoCircle className="text-purple-600 dark:text-purple-300 mt-0.5 shrink-0" />
+        <p className="leading-relaxed">
+          Teachers mark attendance after each class. Keep your overall score above <strong className="font-bold">75%</strong> to stay eligible for exams.
+        </p>
       </div>
 
-      {/* Info notice alert */}
-      <div className="flex items-start gap-3 bg-purple-500/5 border border-purple-500/10 rounded-2.5xl p-4 text-xs text-slate-600 dark:text-slate-400 select-none">
-        <FaInfoCircle className="text-[#7C3AED] text-sm mt-0.5 shrink-0" />
-        <div className="text-left">
-          <p className="font-semibold leading-relaxed">
-            Attendance records are logged in real-time by classroom teachers upon session completion.
-            <br />
-            Maintain an aggregate score above <strong>75.0%</strong> to meet academic eligibility requirements.
-          </p>
-        </div>
-      </div>
-
-      {/* ================= SUBJECT ATTENDANCE DETAIL MODAL ================= */}
-      {selectedSubjectModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden text-left my-auto relative">
-
-            {/* Modal Header */}
-            <div className="bg-slate-900 dark:bg-[#111A3A] text-white p-5 sm:p-6 border-b border-slate-800 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setSelectedSubjectModal(null)}
-                  className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer shrink-0"
-                >
-                  <FaArrowLeft className="text-xs" />
-                </button>
-                <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-purple-300 bg-purple-500/20 px-2 py-0.5 rounded border border-purple-400/20">
-                    SUBJECT LOG
-                  </span>
-                  <h3 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight mt-0.5">
-                    {selectedSubjectModal.subject}
-                  </h3>
-                  <p className="text-xs text-slate-300 font-bold flex items-center gap-1.5 mt-0.5">
-                    <FaChalkboardTeacher className="text-xs text-purple-400" />
-                    <span>{selectedSubjectModal.faculty}</span>
-                  </p>
-                </div>
+      {/* Subject detail sheet */}
+      {selectedSubjectModal && createPortal(
+        <div
+          style={{ fontFamily: SORA }}
+          className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          onClick={() => setSelectedSubjectModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedSubjectModal.subject} attendance`}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-t-3xl sm:rounded-3xl w-full sm:max-w-xl shadow-2xl max-h-[88vh] flex flex-col text-left animate-fadeIn pb-[env(safe-area-inset-bottom)]"
+          >
+            <div className="sm:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-slate-200 dark:bg-white/15" />
+            <div className="p-5 pb-4 flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/5">
+              <div className="min-w-0">
+                <p className="text-lg font-black tracking-tight text-slate-900 dark:text-white truncate">{selectedSubjectModal.subject}</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <FaChalkboardTeacher /> {selectedSubjectModal.faculty.replace(/^Faculty:\s*/, "")}
+                </p>
               </div>
-
               <button
+                type="button"
                 onClick={() => setSelectedSubjectModal(null)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                aria-label="Close"
+                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <FaTimes className="text-xs" />
               </button>
             </div>
 
-            {/* Modal Summary KPI Strip */}
-            <div className="bg-slate-50 dark:bg-white/[0.02] p-4 sm:p-5 border-b border-slate-200/60 dark:border-white/5 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="w-13 h-13 rounded-2xl bg-purple-500/10 text-[#7C3AED] dark:text-[#A78BFA] border border-[#7C3AED]/20 flex items-center justify-center text-xl font-black shrink-0 font-mono px-3 py-2">
-                  {selectedSubjectModal.rateFormatted}
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    {selectedSubjectModal.present} Attended / {selectedSubjectModal.total} Total Sessions
-                  </h4>
-                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                    {selectedSubjectModal.absent} Absences Recorded
-                  </p>
+            <div className="p-5 pb-3 space-y-4">
+              <div className="flex items-center gap-4">
+                <ProgressRing value={selectedSubjectModal.rate} tone={rateTone(selectedSubjectModal) === "slate" ? "purple" : rateTone(selectedSubjectModal)} size={72} stroke={7} />
+                <div className="text-sm text-slate-600 dark:text-slate-300">
+                  <p><strong className="font-bold text-slate-900 dark:text-white">{selectedSubjectModal.present}</strong> present of {selectedSubjectModal.total} classes</p>
+                  <p className="mt-0.5"><strong className="font-bold text-rose-600 dark:text-rose-400">{selectedSubjectModal.absent}</strong> absent</p>
                 </div>
               </div>
+              <Segmented
+                value={modalFilter}
+                onChange={setModalFilter}
+                options={[
+                  { value: "All", label: `All (${selectedSubjectModal.total})` },
+                  { value: "Present", label: `Present (${selectedSubjectModal.present})` },
+                  { value: "Absent", label: `Absent (${selectedSubjectModal.absent})` }
+                ]}
+              />
+            </div>
 
-              {/* Status Filter Tabs */}
-              <div className="flex bg-slate-200/70 dark:bg-[#0B132A] p-1 rounded-xl border border-slate-300/50 dark:border-white/10 select-none">
-                {["All", "Present", "Absent"].map((filter) => {
-                  const isActive = modalFilter === filter;
+            <div className="px-5 pb-5 overflow-y-auto space-y-2">
+              {modalRecords.length === 0 ? (
+                <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400 flex flex-col items-center gap-2">
+                  <FaCalendarAlt className="text-2xl text-slate-300 dark:text-slate-600" />
+                  {selectedSubjectModal.total === 0 ? "No classes recorded yet." : `No ${modalFilter.toLowerCase()} records.`}
+                </div>
+              ) : (
+                modalRecords.map((session, sIdx) => {
+                  const isPresent = session.status === "Present";
                   return (
-                    <button
-                      key={filter}
-                      onClick={() => setModalFilter(filter)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                        isActive
-                          ? "bg-[#2563EB] text-white shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
+                    <div
+                      key={session._id || sIdx}
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5"
                     >
-                      {filter}
-                    </button>
+                      <span className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 ${isPresent ? TONES.emerald.soft : TONES.rose.soft}`}>
+                        <span className="text-[10px] font-bold leading-none">{session.dayShort}</span>
+                        <span className="text-sm font-black leading-none mt-0.5">{new Date(session.date).getDate() || "—"}</span>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">{session.formattedDate || session.date}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {(session.teacherName || selectedSubjectModal.faculty).replace(/^Faculty:\s*/, "")}
+                        </p>
+                      </div>
+                      <Pill tone={isPresent ? "emerald" : "rose"}>{session.status}</Pill>
+                    </div>
                   );
-                })}
-              </div>
+                })
+              )}
             </div>
-
-            {/* Session Logs List */}
-            <div className="p-4 sm:p-6 max-h-[380px] overflow-y-auto space-y-3">
-              {selectedSubjectModal.records
-                .filter(r => modalFilter === "All" || r.status === modalFilter)
-                .length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 dark:text-slate-500 font-semibold text-xs flex flex-col items-center gap-2">
-                    <FaCalendarAlt className="text-2xl text-slate-300 dark:text-slate-700" />
-                    <span>
-                      {selectedSubjectModal.total === 0
-                        ? "No sessions recorded yet."
-                        : `No sessions found matching status "${modalFilter}".`}
-                    </span>
-                  </div>
-                ) : (
-                  selectedSubjectModal.records
-                    .filter(r => modalFilter === "All" || r.status === modalFilter)
-                    .map((session, sIdx) => {
-                      const isPresent = session.status === "Present";
-                      return (
-                        <div
-                          key={session._id || sIdx}
-                          className="flex items-center justify-between p-3.5 bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm hover:border-slate-300 dark:hover:border-white/20 transition-all"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            {/* [P] / [A] Badge */}
-                            <div className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center shrink-0 border ${
-                              isPresent
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                                : "bg-rose-500/10 text-rose-600 dark:text-rose-450 border-rose-500/30"
-                            }`}>
-                              {isPresent ? "P" : "A"}
-                            </div>
-
-                            {/* Session Details */}
-                            <div>
-                              <p className="text-xs font-black text-slate-900 dark:text-white">
-                                {session.dayShort}, {session.formattedDate || session.date}
-                              </p>
-                              <p className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
-                                <FaChalkboardTeacher className="text-xs text-[#7C3AED]" />
-                                <span>{session.teacherName || selectedSubjectModal.faculty}</span>
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="text-right">
-                            <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
-                              isPresent
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                : "bg-rose-500/10 text-rose-600 dark:text-rose-450 border-rose-500/20"
-                            }`}>
-                              {session.status}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })
-                )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 dark:bg-white/[0.02] border-t border-slate-200/60 dark:border-white/5 text-right">
-              <button
-                onClick={() => setSelectedSubjectModal(null)}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black hover:opacity-90 transition-opacity cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-
     </div>
   );
 }

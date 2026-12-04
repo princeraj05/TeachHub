@@ -24,7 +24,8 @@ import {
   FaCreditCard,
   FaBars,
   FaTimes,
-  FaSearch
+  FaSearch,
+  FaChevronDown
 } from "react-icons/fa";
 
 import { usePlatform } from "../../../context/PlatformContext";
@@ -32,6 +33,8 @@ import { useLanguage } from "../../../context/LanguageContext";
 import API_URL from "../../../config/api";
 
 const SORA = "'Sora', sans-serif";
+const HEADER_BTN =
+  "w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition active:scale-95";
 
 function StudentLayout() {
   const navigate = useNavigate();
@@ -125,6 +128,25 @@ function StudentLayout() {
     { to: "/student/about", icon: <FaInfoCircle className="text-slate-400" />, label: t("about_app", "About App") }
   ];
 
+  const bottomNav = [
+    { to: "/student/mydiary", Icon: FaBookOpen, label: "Diary" },
+    { to: "/student/attendance", Icon: FaClipboardCheck, label: "Attendance" },
+    { to: "/student/dashboard", Icon: FaTachometerAlt, label: "Home" },
+    { to: "/student/showtimetable", Icon: FaCalendarAlt, label: "Timetable" },
+    { to: "/student/exams", Icon: FaFileAlt, label: "Exams" }
+  ];
+
+  const initials = name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "S";
+  const classLine = [
+    userProfile?.className ? `Class ${userProfile.className}` : null,
+    userProfile?.section ? `Sec ${userProfile.section}` : null
+  ].filter(Boolean).join(" · ");
+  const schoolLine = userProfile?.schoolName || platformName || "Student";
+
+  const pageTitle =
+    (navLinks.find((l) => isActive(l.to)) || navLinks.find((l) => location.pathname.startsWith(`${l.to}/`)))?.label ||
+    "Student";
+
   return (
     <div className="h-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#090F1C] transition-colors duration-200 relative flex" style={{ fontFamily: SORA }}>
       {/* Ambient Background Glow Blobs */}
@@ -162,7 +184,7 @@ function StudentLayout() {
                 }`}
               >
                 <div className="flex-shrink-0 text-lg">{link.icon}</div>
-                <span className="hidden lg:block text-xs font-bold">{link.label}</span>
+                <span className="hidden lg:block text-[13px] font-bold">{link.label}</span>
               </Link>
             ))}
           </nav>
@@ -182,62 +204,26 @@ function StudentLayout() {
         </div>
       </aside>
 
-      {/* MOBILE: Fixed Bottom Navigation Bar (5 Fixed Items Requested: My Diary, Attendance, Dashboard, Timetable, Exams) */}
-      <nav className="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0B132A]/95 backdrop-blur-md border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around z-[60] px-1 py-1 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] select-none h-14">
-        {/* 1. My Diary */}
-        <Link
-          to="/student/mydiary"
-          className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-all duration-200 ${
-            isActive("/student/mydiary") ? "text-[#7C3AED] dark:text-[#38BDF8] font-bold" : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <FaBookOpen className="text-base" />
-          <span className="text-[9px] font-extrabold tracking-tight truncate max-w-[62px]">My Diary</span>
-        </Link>
-
-        {/* 2. Attendance */}
-        <Link
-          to="/student/attendance"
-          className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-all duration-200 ${
-            isActive("/student/attendance") ? "text-[#7C3AED] dark:text-[#38BDF8] font-bold" : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <FaClipboardCheck className="text-base" />
-          <span className="text-[9px] font-extrabold tracking-tight truncate max-w-[62px]">Attendance</span>
-        </Link>
-
-        {/* 3. Dashboard */}
-        <Link
-          to="/student/dashboard"
-          className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-all duration-200 ${
-            isActive("/student/dashboard") ? "text-[#7C3AED] dark:text-[#38BDF8] font-bold" : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <FaTachometerAlt className="text-base" />
-          <span className="text-[9px] font-extrabold tracking-tight truncate max-w-[62px]">Dashboard</span>
-        </Link>
-
-        {/* 4. Show Timetable */}
-        <Link
-          to="/student/showtimetable"
-          className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-all duration-200 ${
-            isActive("/student/showtimetable") ? "text-[#7C3AED] dark:text-[#38BDF8] font-bold" : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <FaCalendarAlt className="text-base" />
-          <span className="text-[9px] font-extrabold tracking-tight truncate max-w-[62px]">Timetable</span>
-        </Link>
-
-        {/* 5. Exam */}
-        <Link
-          to="/student/exams"
-          className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-all duration-200 ${
-            isActive("/student/exams") ? "text-[#7C3AED] dark:text-[#38BDF8] font-bold" : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <FaFileAlt className="text-base" />
-          <span className="text-[9px] font-extrabold tracking-tight truncate max-w-[62px]">Exams</span>
-        </Link>
+      {/* MOBILE: Fixed Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0B132A]/95 backdrop-blur-md border-t border-slate-200 dark:border-white/[0.08] flex items-stretch justify-around z-[60] px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] select-none">
+        {bottomNav.map((item) => {
+          const active = isActive(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex flex-col items-center justify-center gap-1 flex-1 h-16 transition-colors duration-200 ${
+                active ? "text-purple-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              <span className={`flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${active ? "bg-purple-500/12 dark:bg-sky-400/15" : ""}`}>
+                <item.Icon className="text-[17px]" />
+              </span>
+              <span className={`text-[11px] tracking-tight truncate max-w-[70px] ${active ? "font-extrabold" : "font-semibold"}`}>{item.label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       {/* LEFT SLIDING NAVIGATION DRAWER */}
@@ -289,12 +275,12 @@ function StudentLayout() {
               </h3>
               
               {/* Roll / Student ID */}
-              <p className="text-[11px] font-bold text-white/90 mt-0.5">
+              <p className="text-xs font-bold text-white/90 mt-0.5">
                 {userProfile?.rollNo || userProfile?._id?.slice(-8).toUpperCase() || "12324633"}
               </p>
 
               {/* Program & Class */}
-              <p className="text-[10px] font-semibold text-white/80 mt-0.5 truncate max-w-[240px]">
+              <p className="text-xs font-semibold text-white/80 mt-0.5 truncate max-w-[240px]">
                 {userProfile?.className ? `Class ${userProfile.className}` : "Class 10-A"} {userProfile?.section ? `(${userProfile.section})` : ""} {userProfile?.schoolName ? `- ${userProfile.schoolName}` : ""}
               </p>
             </div>
@@ -308,7 +294,7 @@ function StudentLayout() {
                   placeholder="Search menu..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-[#7C3AED]/30"
+                  className="w-full pl-9 pr-3.5 py-2 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl text-sm font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-[#7C3AED]/30"
                 />
               </div>
             </div>
@@ -324,7 +310,7 @@ function StudentLayout() {
                       key={link.to}
                       to={link.to}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-xs font-bold ${
+                      className={`flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-bold ${
                         active
                           ? "bg-[#7C3AED]/10 text-[#7C3AED] dark:text-[#38BDF8] font-black border border-[#7C3AED]/20"
                           : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
@@ -357,104 +343,117 @@ function StudentLayout() {
       )}
 
       {/* CANVAS: Main Container */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto min-w-0 pl-0 md:pl-20 lg:pl-64 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-6 relative z-10">
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto min-w-0 pl-0 md:pl-20 lg:pl-64 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6 relative z-10">
         
-        {/* Floating Top Header Bar */}
-        <header className="flex items-center justify-between bg-white/80 dark:bg-[#0B132A]/80 backdrop-blur-xl px-4 py-2.5 sm:px-6 sm:py-3 mx-3 md:mx-6 mt-2 md:mt-3 border border-slate-200/80 dark:border-white/15 rounded-2xl shadow-sm z-30 select-none">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* 3-Bar Hamburger Menu Button */}
+        {/* Top Header Bar */}
+        <header className="sticky top-0 z-30 select-none px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 md:px-6 md:pt-3 bg-[#F8FAFC]/85 dark:bg-[#090F1C]/85 backdrop-blur-xl">
+          <div className="flex items-center gap-3 h-14 px-2 sm:px-3 rounded-2xl bg-white dark:bg-[#0B132A] border border-slate-200/70 dark:border-white/10 shadow-sm">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 cursor-pointer transition text-base flex items-center justify-center border border-slate-200/60 dark:border-white/10"
-              title="Open Navigation Menu"
+              className={HEADER_BTN}
+              aria-label="Open menu"
+              title="Open menu"
             >
-              <FaBars />
+              <FaBars className="text-sm" />
             </button>
 
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base md:text-lg font-black text-slate-800 dark:text-white tracking-tight truncate max-w-[200px] sm:max-w-md md:max-w-xl" style={{ fontFamily: SORA }}>
-                Student Console
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate leading-tight" style={{ fontFamily: SORA }}>
+                {pageTitle}
               </h1>
-              <p className="text-[9px] sm:text-[10px] text-[#7C3AED] dark:text-[#38BDF8] font-extrabold uppercase tracking-widest mt-0.5">TeachHub Learner</p>
-            </div>
-          </div>
-
-          {/* User profile avatar section */}
-          <div className="relative flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {/* Notification Bell */}
-            <NotificationBell fullViewPath="/student/notifications" />
-
-            {/* Quick theme switch in header */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 cursor-pointer transition-all duration-200 text-xs sm:text-sm shadow-xs active:scale-95 flex items-center justify-center"
-              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label="Toggle Theme"
-            >
-              {theme === "dark" ? (
-                <FaSun className="text-amber-400 animate-pulse text-sm" />
-              ) : (
-                <FaMoon className="text-purple-600 dark:text-purple-400 text-sm" />
-              )}
-            </button>
-
-            <div
-              className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group"
-              onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            >
-              <div className="hidden sm:flex flex-col items-end">
-                <p className="text-xs font-bold text-[#0F172A] dark:text-slate-250 group-hover:text-[#7C3AED] dark:group-hover:text-[#38BDF8] transition duration-200">
-                  {name}
-                </p>
-                <p className="text-[8px] sm:text-[9px] text-slate-450 font-extrabold uppercase tracking-wider">Student</p>
-              </div>
-
-              {/* Circular Avatar */}
-              <div className="relative">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-[#7C3AED] to-[#38BDF8] flex items-center justify-center text-white font-black text-xs sm:text-sm shadow-sm border border-white/20 overflow-hidden">
-                  {avatar ? (
-                    <img src={avatar} alt="Avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    name.charAt(0).toUpperCase()
-                  )}
-                </div>
-                <span className="absolute bottom-0 right-0 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-emerald-450 rounded-full border-2 border-white dark:border-[#0B132A] shadow-sm" />
-              </div>
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
+                {schoolLine}
+              </p>
             </div>
 
-            {/* Dropdown Menu */}
-            {profileDropdownOpen && (
-              <>
-                <div className="fixed inset-0 z-[45]" onClick={() => setProfileDropdownOpen(false)} />
-                <div className="absolute right-0 top-12 w-52 bg-white dark:bg-[#0F172A] border border-slate-200/90 dark:border-white/10 rounded-2xl p-2.5 shadow-xl dark:shadow-2xl z-50 animate-fadeIn text-slate-700 dark:text-slate-350">
-                  <div className="px-3 py-2 border-b border-slate-100 dark:border-white/[0.08] mb-1">
-                    <p className="text-xs font-bold text-slate-800 dark:text-white truncate">{name}</p>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-extrabold text-[#7C3AED] dark:text-[#38BDF8] uppercase tracking-widest mt-1 bg-purple-50 dark:bg-white/5 border border-purple-200/60 dark:border-white/[0.06] px-1.5 py-0.5 rounded">
-                      Student Account
-                    </span>
+            <div className="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <NotificationBell fullViewPath="/student/notifications" />
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className={`${HEADER_BTN} hidden sm:flex`}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label="Toggle Theme"
+              >
+                {theme === "dark" ? <FaSun className="text-amber-400 text-sm" /> : <FaMoon className="text-purple-600 text-sm" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                aria-haspopup="menu"
+                aria-expanded={profileDropdownOpen}
+                aria-label="Account menu"
+                className="flex items-center gap-2 rounded-xl sm:pl-1 sm:pr-2 sm:py-1 sm:hover:bg-slate-100 sm:dark:hover:bg-white/5 transition cursor-pointer"
+              >
+                <span className="relative">
+                  <span className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-sky-500 ring-2 ring-white dark:ring-[#0B132A] shadow-sm flex items-center justify-center text-white font-black text-sm overflow-hidden">
+                    {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : initials}
+                  </span>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white dark:border-[#0B132A]" />
+                </span>
+                <span className="hidden sm:flex flex-col items-start min-w-0">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[140px] leading-tight">{name}</span>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">{classLine || "Student"}</span>
+                </span>
+                <FaChevronDown className={`hidden sm:block text-[10px] text-slate-400 transition-transform ${profileDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {profileDropdownOpen && (
+                <>
+                  <div className="fixed inset-0 z-[45]" onClick={() => setProfileDropdownOpen(false)} />
+                  <div role="menu" className="absolute right-0 top-12 w-64 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-2xl p-2 shadow-xl z-50 animate-fadeIn">
+                    <div className="flex items-center gap-3 p-2.5 mb-1 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
+                      <span className="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-600 to-sky-500 flex items-center justify-center text-white font-black overflow-hidden shrink-0">
+                        {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : initials}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{name}</span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">{classLine || "Student account"}</span>
+                      </span>
+                    </div>
+                    {[
+                      { to: "/student/profile", icon: <FaUserCircle />, label: "My profile" },
+                      { to: "/student/notifications", icon: <FaBell />, label: "Notifications" },
+                      { to: "/student/support", icon: <FaComments />, label: "Help & support" }
+                    ].map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        role="menuitem"
+                        onClick={() => setProfileDropdownOpen(false)}
+                        className="flex items-center gap-3 px-3 h-11 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl transition"
+                      >
+                        <span className="text-slate-400 w-4 flex justify-center">{item.icon}</span> {item.label}
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={toggleTheme}
+                      className="flex items-center gap-3 w-full px-3 h-11 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl transition cursor-pointer"
+                    >
+                      <span className="text-slate-400 w-4 flex justify-center">{theme === "dark" ? <FaSun /> : <FaMoon />}</span>
+                      {theme === "dark" ? "Light mode" : "Dark mode"}
+                    </button>
+                    <div className="my-1 h-px bg-slate-100 dark:bg-white/5" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex items-center gap-3 w-full px-3 h-11 text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition cursor-pointer"
+                    >
+                      <span className="w-4 flex justify-center"><FaSignOutAlt /></span> Log out
+                    </button>
                   </div>
-                  <Link
-                    to="/student/profile"
-                    onClick={() => setProfileDropdownOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl transition"
-                  >
-                    <FaUserCircle className="text-sm text-slate-400 dark:text-slate-400" /> My Profile
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileDropdownOpen(false);
-                      handleLogout();
-                    }}
-                    className="flex items-center gap-2 w-full text-left px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-450 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-400 rounded-xl transition cursor-pointer"
-                  >
-                    <FaSignOutAlt className="text-sm" /> Logout
-                  </button>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </header>
 

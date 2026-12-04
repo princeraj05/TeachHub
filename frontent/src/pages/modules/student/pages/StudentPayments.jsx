@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { FaCreditCard, FaHistory } from "react-icons/fa";
+import { FaCreditCard, FaHistory, FaCheckCircle, FaWallet, FaReceipt, FaSyncAlt, FaEye, FaDownload } from "react-icons/fa";
 import { startBackendPayment } from "../../../../utils/razorpayCheckout";
 import socket from "../../../../socket";
 import API_URL from "../../../../config/api";
+import { SORA, CARD, TONES } from "../components/studentTheme";
+import { PageHeader, SectionTitle, StatTile, Pill, EmptyState, Skeleton } from "../components/StudentUI";
 
 const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((value || 0) / 100);
 
@@ -132,158 +134,169 @@ export default function StudentPayments() {
   const lastPayment = summary?.lastPayment || successfulPayments[0] || null;
   const isPlanConfigured = Boolean(plan && plan.active);
 
+  const verifyPayment = async (p) => {
+    setMessage("Checking payment status with Razorpay...");
+    try {
+      const { data } = await axios.post(`${api}/api/payments/${p._id}/verify-status`, {}, { headers });
+      if (data.status === "Successful") {
+        setMessage("Payment verified successfully.");
+      } else {
+        setMessage(data.message || "Payment is still processing or failed.");
+      }
+      load();
+    } catch (err) {
+      setMessage(err.response?.data?.message || "Failed to verify payment status.");
+    }
+  };
+
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto space-y-6 animate-pulse">
-        <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl w-1/3"></div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {[1, 2, 3, 4, 5].map(n => (
-            <div key={n} className="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-          ))}
+      <div style={{ fontFamily: SORA }} className="max-w-4xl mx-auto space-y-4 pb-10">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-52" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
         </div>
-        <div className="h-44 bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
-        <div className="h-60 bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
+        <Skeleton className="h-60" />
       </div>
     );
   }
 
+  const paymentStatus = !isPlanConfigured ? "Not configured" : summary?.paymentStatus || "Pending";
+  const isPaid = summary?.remainingDays > 0 || summary?.paymentStatus === "Successful";
+  const statusTone = (s) => (s === "Successful" ? "emerald" : s === "PendingVerification" || s === "Processing" || s === "Pending" ? "amber" : s === "Failed" ? "rose" : "slate");
+  const statusText = (s) => (s === "PendingVerification" ? "Verifying" : s);
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-[#7C3AED]">Secure payments</p>
-        <h1 className="text-2xl font-extrabold text-slate-800 dark:text-white">Pay School Fee</h1>
-        <p className="text-sm text-slate-500 mt-1">Amounts and payment status are verified by TeachHub.</p>
-      </div>
+    <div style={{ fontFamily: SORA }} className="max-w-4xl mx-auto space-y-5 pb-10 text-left">
+      <PageHeader icon={<FaCreditCard />} title="School Fee" subtitle="Pay fees and download receipts" />
 
-      {message && <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">{message}</div>}
-
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Stat label="Current Fee" value={isPlanConfigured ? money(plan.monthlyFee) : "Not Configured"} />
-        <Stat label="Total Paid" value={money(totalPaid)} highlight={totalPaid > 0} />
-        <Stat label="Last Paid" value={lastPayment ? money(lastPayment.amount) : "₹0.00"} />
-        <Stat label="Payment Status" value={!isPlanConfigured ? "Not Configured" : (summary?.paymentStatus || "Pending")} />
-        <Stat label="Validity Remaining" value={summary?.remainingDays ? `${summary.remainingDays} Days` : "—"} />
-      </div>
-
-      <section className="rounded-2.5xl sm:rounded-3xl bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row justify-between gap-5">
-        <div>
-          <div className="flex items-center gap-2 text-[#7C3AED] font-bold"><FaCreditCard /> Current school fee</div>
-          <p className="mt-3 text-3xl font-extrabold text-slate-800 dark:text-white">{isPlanConfigured ? money(plan.monthlyFee) : "Not configured"}</p>
-          
-          <div className="mt-3 space-y-1 text-xs text-slate-500">
-            <p>• One verified payment is permitted per billing month.</p>
-            {lastPayment && (
-              <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                ✓ Last payment made: <b>{money(lastPayment.amount)}</b> on {new Date(lastPayment.paidAt || lastPayment.createdAt).toLocaleDateString()}
-              </p>
-            )}
-            <p className="font-semibold text-purple-600 dark:text-purple-400">
-              • Total amount paid so far: <b>{money(totalPaid)}</b>
-            </p>
-          </div>
+      {message && (
+        <div role="status" className="rounded-2xl border border-indigo-200 dark:border-indigo-500/25 bg-indigo-50 dark:bg-indigo-500/10 px-4 py-3 text-sm font-semibold text-indigo-800 dark:text-indigo-200 flex items-start justify-between gap-3">
+          <span>{message}</span>
+          <button type="button" onClick={() => setMessage("")} aria-label="Dismiss" className="text-indigo-400 hover:text-indigo-700 dark:hover:text-white cursor-pointer">
+            ×
+          </button>
         </div>
+      )}
 
-        <div className="flex flex-col sm:w-56 gap-2 justify-center">
-          {!isPlanConfigured ? (
-            <p className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 text-xs font-bold text-amber-800 dark:text-amber-300">
-              School fee is not configured by your admin yet.
-            </p>
-          ) : summary?.paymentStatus === "PendingVerification" ? (
-            <p className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 text-xs font-bold text-amber-800 dark:text-amber-300">
-              This billing month is awaiting verification.
-            </p>
-          ) : (summary?.remainingDays > 0 || summary?.paymentStatus === "Successful") ? (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300 space-y-1">
-              <p>✓ This billing month is already paid.</p>
-              {summary?.remainingDays > 0 && <p className="text-[11px] font-normal">{summary.remainingDays} days validity remaining.</p>}
+      {/* Fee card */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-600 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-lg shadow-purple-600/20">
+        <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+          <div>
+            <p className="text-xs font-semibold text-white/80 flex items-center gap-2"><FaCreditCard /> Monthly school fee</p>
+            <p className="mt-2 text-4xl font-black tracking-tight">{isPlanConfigured ? money(plan.monthlyFee) : "—"}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold">
+                {isPaid ? "Paid for this month" : statusText(paymentStatus)}
+              </span>
+              {summary?.remainingDays > 0 && (
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold">{summary.remainingDays} days left</span>
+              )}
             </div>
-          ) : options?.available === false ? (
-            <p className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 text-xs font-bold text-amber-800 dark:text-amber-300">
-              Payment is currently unavailable. Please contact your administrator.
-            </p>
-          ) : (
-            <>
-              {options?.onlineEnabled && (
-                <button disabled={busy} onClick={payOnline} className="rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] px-4 py-3 text-sm font-bold text-white shadow-md disabled:opacity-50 cursor-pointer">
-                  {busy ? "Please wait…" : "Pay online"}
-                </button>
-              )}
-              {options?.offlineEnabled && (
-                <div className="rounded-xl bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900/50 p-3 text-xs font-semibold text-purple-900 dark:text-purple-300 leading-normal">
-                  For offline payment: Meet your principal and do payment
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </section>
+          </div>
 
-      <section className="rounded-2.5xl sm:rounded-3xl bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
-        <div className="p-3.5 sm:p-5 border-b border-slate-100 dark:border-white/10 font-bold text-slate-800 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div><FaHistory className="inline mr-2 text-[#7C3AED]" />Payment history & receipts</div>
-          <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-3 py-1 rounded-full border border-purple-200 dark:border-purple-900/50 self-start sm:self-auto">
-            Total Paid: {money(totalPaid)}
-          </span>
-        </div>
-        <div className="divide-y divide-slate-100 dark:divide-white/10">
-          {payments.length ? payments.map(p => (
-            <div key={p._id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-              <div>
-                <p className="font-bold text-slate-800 dark:text-white">
-                  {money(p.amount)} · {p.purpose.replaceAll("_", " ")}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {new Date(p.createdAt).toLocaleDateString()} {p.receiptNumber ? ` · Receipt ${p.receiptNumber}` : ""}
-                </p>
-              </div>
-              <div className="flex gap-2 items-center flex-wrap">
-                <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  p.status === "Successful" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" :
-                  p.status === "PendingVerification" ? "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" :
-                  "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
-                }`}>
-                  {p.status}
-                </span>
-                {["Pending", "Processing"].includes(p.status) && p.gateway === "razorpay" && (
-                  <button onClick={async () => {
-                    setMessage("Checking payment status with Razorpay...");
-                    try {
-                      const { data } = await axios.post(`${api}/api/payments/${p._id}/verify-status`, {}, { headers });
-                      if (data.status === "Successful") {
-                        setMessage("Payment verified successfully.");
-                      } else {
-                        setMessage(data.message || "Payment is still processing or failed.");
-                      }
-                      load();
-                    } catch (err) {
-                      setMessage(err.response?.data?.message || "Failed to verify payment status.");
-                    }
-                  }} className="rounded-lg border border-indigo-300 px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 cursor-pointer">
-                    Verify
+          <div className="sm:w-60">
+            {!isPlanConfigured ? (
+              <p className="rounded-2xl bg-white/15 border border-white/20 p-3 text-sm font-semibold">Your school hasn't set up fees yet.</p>
+            ) : summary?.paymentStatus === "PendingVerification" ? (
+              <p className="rounded-2xl bg-white/15 border border-white/20 p-3 text-sm font-semibold">This month's payment is being verified.</p>
+            ) : isPaid ? (
+              <p className="rounded-2xl bg-white/15 border border-white/20 p-3 text-sm font-semibold flex items-center gap-2">
+                <FaCheckCircle /> This month is paid.
+              </p>
+            ) : options?.available === false ? (
+              <p className="rounded-2xl bg-white/15 border border-white/20 p-3 text-sm font-semibold">Payment is unavailable right now. Please contact your school.</p>
+            ) : (
+              <div className="space-y-2">
+                {options?.onlineEnabled && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={payOnline}
+                    className="keep-white w-full h-12 rounded-2xl bg-white text-purple-700 text-sm font-black shadow-lg disabled:opacity-60 cursor-pointer active:scale-[0.98] transition"
+                  >
+                    {busy ? "Please wait…" : `Pay ${money(plan.monthlyFee)} online`}
                   </button>
                 )}
-                {p.receiptNumber && (
-                  <>
-                    <button onClick={() => getReceipt(p._id, false)} className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">View</button>
-                    <button onClick={() => getReceipt(p._id, true)} className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Download</button>
-                  </>
+                {options?.offlineEnabled && (
+                  <p className="rounded-2xl bg-white/15 border border-white/20 p-3 text-xs font-semibold leading-relaxed">
+                    To pay offline, meet your principal at school.
+                  </p>
                 )}
               </div>
-            </div>
-          )) : (
-            <p className="p-5 text-sm text-slate-500 font-medium">No payments yet.</p>
-          )}
+            )}
+          </div>
         </div>
       </section>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile icon={<FaWallet />} label="Total paid" value={money(totalPaid)} tone="emerald" />
+        <StatTile
+          icon={<FaHistory />}
+          label="Last payment"
+          value={lastPayment ? money(lastPayment.amount) : "—"}
+          hint={lastPayment ? new Date(lastPayment.paidAt || lastPayment.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : undefined}
+          tone="purple"
+        />
+      </div>
+
+      {/* History */}
+      <SectionTitle action={<Pill tone="purple">{payments.length}</Pill>}>Payment history</SectionTitle>
+      {payments.length === 0 ? (
+        <EmptyState icon={<FaReceipt />} title="No payments yet" subtitle="Your payments and receipts will appear here." />
+      ) : (
+        <div className={`${CARD} overflow-hidden divide-y divide-slate-100 dark:divide-white/5`}>
+          {payments.map((p) => (
+            <div key={p._id} className="p-4">
+              <div className="flex items-start gap-3">
+                <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONES[statusTone(p.status)].soft}`}>
+                  <FaReceipt />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-base font-black text-slate-900 dark:text-white">{money(p.amount)}</p>
+                    <Pill tone={statusTone(p.status)} className="shrink-0">{statusText(p.status)}</Pill>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 capitalize">
+                    {(p.purpose || "").replaceAll("_", " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    {p.receiptNumber ? ` · #${p.receiptNumber}` : ""}
+                  </p>
+                  {(p.receiptNumber || (["Pending", "Processing"].includes(p.status) && p.gateway === "razorpay")) && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {["Pending", "Processing"].includes(p.status) && p.gateway === "razorpay" && (
+                        <button type="button" onClick={() => verifyPayment(p)} className={SMALL_BTN}>
+                          <FaSyncAlt className="text-[10px]" /> Check status
+                        </button>
+                      )}
+                      {p.receiptNumber && (
+                        <>
+                          <button type="button" onClick={() => getReceipt(p._id, false)} className={SMALL_BTN}>
+                            <FaEye className="text-[10px]" /> View receipt
+                          </button>
+                          <button type="button" onClick={() => getReceipt(p._id, true)} className={SMALL_BTN}>
+                            <FaDownload className="text-[10px]" /> Download
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-slate-500 dark:text-slate-400 px-1 leading-relaxed">
+        One verified payment is allowed per billing month. Amounts and payment status are verified by the school.
+      </p>
     </div>
   );
 }
 
-function Stat({ label, value, highlight }) {
-  return (
-    <div className={`rounded-2.5xl sm:rounded-3xl bg-white dark:bg-[#0B132A] border p-3 sm:p-4 text-sm ${highlight ? "border-purple-300 dark:border-purple-800 bg-purple-50/30 dark:bg-purple-950/10" : "border-slate-200 dark:border-white/10"}`}>
-      <b className="text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider block">{label}</b>
-      <p className={`text-base sm:text-lg font-extrabold mt-1 truncate ${highlight ? "text-purple-600 dark:text-purple-400" : "text-slate-800 dark:text-white"}`}>{value}</p>
-    </div>
-  );
-}
+const SMALL_BTN =
+  "h-9 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.07] text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer transition";

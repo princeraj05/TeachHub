@@ -38,8 +38,9 @@ import {
 } from "react-icons/fa";
 import { useTheme } from "../../../../context/ThemeContext";
 import API_URL, { PUBLIC_SITE_URL } from "../../../../config/api";
+import { SORA, CARD } from "../components/studentTheme";
+import { Pill, Segmented, Skeleton } from "../components/StudentUI";
 
-const SORA = "'Sora', sans-serif";
 
 function AboutAppPage() {
   const API = API_URL;
@@ -139,27 +140,28 @@ function AboutAppPage() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#7C3AED] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-500 dark:text-slate-400 font-bold text-xs">Syncing system information...</p>
+      <div style={{ fontFamily: SORA }} className="w-full max-w-4xl mx-auto space-y-4 pb-10">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-11 w-80" />
+        <Skeleton className="h-40" />
       </div>
     );
   }
 
   const platformName = info?.platformName || "TeachHub";
   const tagline = info?.tagline || "Smart School Management & Communication Platform";
-  const version = info?.version || "2.1.0";
+  const version = info?.version || "";
   const platformWebsite = info?.platformWebsite || "https://teachhub.app";
   const logoUrl = info?.logoUrl || "";
 
   const developerName = info?.developerName || "TeachHub Technologies Pvt. Ltd.";
-  const developerAddress = info?.developerAddress || "Noida, Uttar Pradesh, India";
-  const developerEmail = info?.developerEmail || "hello@teachhub.app";
-  const developerPhone = info?.developerPhone || "+91 98765 43210";
+  const developerAddress = info?.developerAddress || "";
+  const developerEmail = info?.developerEmail || "";
+  const developerPhone = info?.developerPhone || "";
 
-  const supportEmail = info?.supportEmail || "support@teachhub.app";
-  const supportPhone = info?.supportPhone || "+91 98765 43210";
-  const supportWhatsapp = info?.supportWhatsapp || "+91 98765 43210";
+  const supportEmail = info?.supportEmail || "";
+  const supportPhone = info?.supportPhone || "";
+  const supportWhatsapp = info?.supportWhatsapp || "";
   const supportHours = info?.supportHours || "Monday - Saturday: 9:00 AM to 6:00 PM (IST)";
 
   const isValidUrl = (url) => {
@@ -211,102 +213,44 @@ function AboutAppPage() {
   return (
     <div style={{ fontFamily: SORA }} className="w-full max-w-4xl mx-auto text-left select-none pb-10 px-1 sm:px-0 space-y-6">
       
-      {/* Top Header Card with Dynamic Branding */}
-      <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="w-16 h-16 rounded-2.5xl bg-gradient-to-tr from-[#7C3AED] to-[#38BDF8] p-0.5 shadow-md flex items-center justify-center shrink-0 overflow-hidden">
-            {logoUrl ? (
-              <img src={logoUrl} alt={platformName} className="w-full h-full object-contain bg-white rounded-2.5xl p-1" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-white font-black text-xl">
-                {platformName.charAt(0)}
-              </div>
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#7C3AED] dark:text-[#38BDF8]">
-                SYSTEM PROFILE
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-[#7C3AED]/10 text-[#7C3AED] dark:text-[#38BDF8] text-[10px] font-black border border-[#7C3AED]/20">
-                v{version}
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5 truncate">
-              {platformName}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5 line-clamp-1">
-              {tagline}
-            </p>
-          </div>
+      {/* Header */}
+      <section className={`${CARD} p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4`}>
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-sky-500 p-0.5 shadow-md flex items-center justify-center shrink-0 overflow-hidden">
+          {logoUrl ? (
+            <img src={logoUrl} alt={platformName} className="keep-white w-full h-full object-contain bg-white rounded-2xl p-1" />
+          ) : (
+            <span className="text-white font-black text-2xl">{platformName.charAt(0)}</span>
+          )}
         </div>
-
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">{platformName}</h1>
+            {version && <Pill tone="purple">v{version}</Pill>}
+          </div>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{tagline}</p>
+        </div>
         {isValidUrl(platformWebsite) && (
           <a
             href={platformWebsite}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md shadow-[#7C3AED]/20 shrink-0 cursor-pointer"
+            className="h-11 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-purple-600/20 flex items-center gap-2 shrink-0"
           >
-            <FaGlobe /> Visit Website
+            <FaGlobe /> Website
           </a>
         )}
-      </div>
+      </section>
 
-      {/* Tabs Navigation Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-100 dark:bg-white/5 p-1.5 rounded-2xl select-none">
-        <button
-          type="button"
-          onClick={() => setActiveTab("app")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === "app"
-              ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20"
-              : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-white/5"
-          }`}
-        >
-          <FaFileAlt className="text-xs shrink-0" />
-          <span>Platform</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("developer")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === "developer"
-              ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20"
-              : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-white/5"
-          }`}
-        >
-          <FaCode className="text-xs shrink-0" />
-          <span>Developer</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("support")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === "support"
-              ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20"
-              : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-white/5"
-          }`}
-        >
-          <FaHeadset className="text-xs shrink-0" />
-          <span>Support</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("legal")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === "legal"
-              ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20"
-              : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-white/5"
-          }`}
-        >
-          <FaShieldAlt className="text-xs shrink-0" />
-          <span>Legal</span>
-        </button>
-      </div>
+      <Segmented
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: "app", label: "App", icon: <FaFileAlt className="text-[11px]" /> },
+          { value: "developer", label: "Developer", icon: <FaCode className="text-[11px]" /> },
+          { value: "support", label: "Support", icon: <FaHeadset className="text-[11px]" /> },
+          { value: "legal", label: "Legal", icon: <FaShieldAlt className="text-[11px]" /> }
+        ]}
+      />
 
       {/* Tab Panel 1: Platform Info */}
       {activeTab === "app" && (
@@ -430,13 +374,13 @@ function AboutAppPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {devDetails.map((item, idx) => (
+            {devDetails.filter((d) => d.value).map((item, idx) => (
               <div key={idx} className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 flex items-center gap-4 select-none shadow-sm">
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-base shadow-sm ${item.iconStyle}`}>
                   {item.icon}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">{item.title}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">{item.title}</p>
                   {item.isEmail ? (
                     <a href={`mailto:${item.value}`} className="text-xs font-black text-[#7C3AED] dark:text-[#38BDF8] hover:underline truncate block mt-0.5">
                       {item.value}
@@ -446,7 +390,7 @@ function AboutAppPage() {
                       {item.value}
                     </a>
                   ) : (
-                    <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5 truncate">{item.value}</p>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate">{item.value}</p>
                   )}
                 </div>
               </div>
@@ -481,17 +425,24 @@ function AboutAppPage() {
             </div>
           </div>
 
+          {!supportEmail && !supportPhone && !supportWhatsapp && (
+            <p className="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-4 text-sm font-semibold text-amber-800 dark:text-amber-200">
+              Support contact details haven't been added yet. Please contact your school office, or raise a ticket from Support Team.
+            </p>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             
             {/* Support Email Card */}
+            {supportEmail && (
             <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-sm">
               <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center text-base shrink-0">
                   <FaEnvelope />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Support Email</p>
-                  <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5 truncate">{supportEmail}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Support Email</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate">{supportEmail}</p>
                 </div>
               </div>
               <a
@@ -501,16 +452,18 @@ function AboutAppPage() {
                 Send Email
               </a>
             </div>
+            )}
 
             {/* Support Phone Card */}
+            {supportPhone && (
             <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-sm">
               <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center text-base shrink-0">
                   <FaPhoneAlt />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Support Phone</p>
-                  <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5 truncate">{supportPhone}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Support Phone</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate">{supportPhone}</p>
                 </div>
               </div>
               <a
@@ -520,16 +473,18 @@ function AboutAppPage() {
                 Call Phone Support
               </a>
             </div>
+            )}
 
             {/* Support WhatsApp Card */}
+            {supportWhatsapp && (
             <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-sm">
               <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-base shrink-0">
                   <FaWhatsapp />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">WhatsApp Support</p>
-                  <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5 truncate">{supportWhatsapp}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">WhatsApp Support</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate">{supportWhatsapp}</p>
                 </div>
               </div>
               <a
@@ -541,6 +496,7 @@ function AboutAppPage() {
                 Chat on WhatsApp
               </a>
             </div>
+            )}
 
             {/* Support Hours Card */}
             <div className="bg-white dark:bg-[#0B132A] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-sm">
@@ -549,8 +505,8 @@ function AboutAppPage() {
                   <FaClock />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Support Operating Hours</p>
-                  <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5 leading-snug">{supportHours}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Support Operating Hours</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 leading-snug">{supportHours}</p>
                 </div>
               </div>
               <div className="w-full bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-center py-2.5 rounded-xl text-xs font-bold">
@@ -604,7 +560,7 @@ function AboutAppPage() {
                       className="inline-flex items-center gap-1.5 bg-[#7C3AED]/10 text-[#7C3AED] dark:text-[#38BDF8] hover:bg-[#7C3AED] hover:text-white border border-[#7C3AED]/20 px-3 py-2 rounded-xl text-[11px] font-black transition shrink-0 cursor-pointer"
                     >
                       <span>View</span>
-                      <FaExternalLinkAlt className="text-[9px]" />
+                      <FaExternalLinkAlt className="text-[11px]" />
                     </a>
                   ) : (
                     <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-400 text-[10px] font-extrabold shrink-0">

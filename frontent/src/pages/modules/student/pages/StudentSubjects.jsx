@@ -20,15 +20,14 @@ import {
   FaFileImage,
   FaFileAlt,
   FaExternalLinkAlt,
-  FaDownload
+  FaDownload,
+  FaCheck
 } from "react-icons/fa";
-import { useTheme } from "../../../../context/ThemeContext";
 import { downloadFileMobile } from "../../../../utils/permissionAndDownloadUtils";
 import API_URL from "../../../../config/api";
+import { SORA, CARD, INPUT, TONES } from "../components/studentTheme";
+import { PageHeader, ProgressBar, Pill, EmptyState, Skeleton, Segmented, Sheet } from "../components/StudentUI";
 
-const SORA = "'Sora', sans-serif";
-
-const DUMMY_SUBJECTS = [];
 
 const downloadFile = (fileUrl, fileName = "note") => {
   downloadFileMobile(fileUrl, fileName);
@@ -36,7 +35,6 @@ const downloadFile = (fileUrl, fileName = "note") => {
 
 function StudentSubjects() {
   const API = API_URL;
-  const { theme, toggleTheme } = useTheme();
 
   const [dbSubjects, setDbSubjects] = useState([]);
   const [profile, setProfile] = useState(null);
@@ -100,83 +98,42 @@ function StudentSubjects() {
       .finally(() => setLoading(false));
   }, [API]);
 
-  // Helper: Get subject initials (avatar)
-  const userInitials = profile?.name
-    ? profile.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)
-    : "U";
-
   // Helper: Decorate database subjects with performance data
   const decoratedSubjects = useMemo(() => {
     if (dbSubjects.length === 0) {
       return [];
     }
 
-    return dbSubjects.map((s, i) => {
-      const salt = s._id ? s._id.charCodeAt(s._id.length - 1) : i;
+    return dbSubjects.map((s) => {
       const progress = typeof s.progress === "number" ? s.progress : 0;
-      
-      let grade = "B";
-      if (progress >= 85) grade = "A";
-      else if (progress >= 75) grade = "A-";
-      else if (progress >= 65) grade = "B+";
-      else if (progress > 0) grade = "B";
-      else grade = "N/A";
       
       const chaptersCount = Array.isArray(s.chaptersList) 
         ? s.chaptersList.length 
         : (typeof s.chapters === "number" ? s.chapters : (Array.isArray(s.chapters) ? s.chapters.length : 0));
       const notesCount = typeof s.notesCount === "number" ? s.notesCount : 0;
       
-      const days = ["Today, 10:00 AM", "Today, 11:00 AM", "Tomorrow", "Today, 02:00 PM"];
-      const nextClass = days[salt % days.length];
-
       return {
         ...s,
         teacher: s.teacher || { name: "No Teacher Assigned" },
         progress,
-        grade,
         chaptersCount,
         notesCount,
-        nextClass,
         status: progress === 100 ? "Completed" : "Active"
       };
     });
   }, [dbSubjects]);
 
-  // Helper: Resolve subject icons and color schemes
+  // Helper: Resolve subject icon and colour tone
   const getSubjectVisuals = (name) => {
     const clean = (name || "").toLowerCase();
-    if (clean.includes("math")) {
-      return {
-        icon: <FaCalculator className="text-sm" />,
-        style: "bg-purple-500/10 text-purple-600 border border-purple-500/20 dark:text-purple-400",
-        progressColor: "bg-purple-600 dark:bg-purple-500",
-        gradeColor: "text-purple-600 dark:text-purple-400"
-      };
-    }
+    if (clean.includes("math")) return { icon: <FaCalculator />, tone: "purple" };
     if (clean.includes("science") || clean.includes("physics") || clean.includes("chem") || clean.includes("biology")) {
-      return {
-        icon: <FaFlask className="text-sm" />,
-        style: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:text-emerald-400",
-        progressColor: "bg-emerald-500",
-        gradeColor: "text-emerald-500"
-      };
+      return { icon: <FaFlask />, tone: "emerald" };
     }
     if (clean.includes("social") || clean.includes("history") || clean.includes("geography") || clean.includes("civics")) {
-      return {
-        icon: <FaGlobe className="text-sm" />,
-        style: "bg-amber-500/10 text-amber-600 border border-amber-500/20 dark:text-amber-400",
-        progressColor: "bg-amber-500",
-        gradeColor: "text-amber-500"
-      };
+      return { icon: <FaGlobe />, tone: "amber" };
     }
-    // Default Fallback
-    return {
-      icon: <FaBookOpen className="text-sm" />,
-      style: "bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:text-blue-400",
-      progressColor: "bg-blue-600 dark:bg-blue-500",
-      gradeColor: "text-blue-600 dark:text-blue-400"
-    };
+    return { icon: <FaBookOpen />, tone: "blue" };
   };
 
   // Filtered List based on Search & Status Pill
@@ -214,432 +171,260 @@ function StudentSubjects() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#7C3AED] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-500 dark:text-slate-400 font-bold text-sm">Syncing subject records...</p>
+      <div style={{ fontFamily: SORA }} className="w-full max-w-4xl mx-auto space-y-4 pb-10">
+        <Skeleton className="h-10 w-48" />
+        <div className="grid grid-cols-3 gap-3">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
       </div>
     );
   }
 
+  const chapterStatusTone = (status) => (status === "Completed" ? "emerald" : status === "In Progress" ? "amber" : "slate");
+
   return (
-    <div style={{ fontFamily: SORA }} className="w-full max-w-4xl mx-auto space-y-6 text-left select-none pb-8">
-      
-      {/* Subjects section title row */}
-      <div className="flex items-center justify-between gap-4 mb-4">
-        <div>
-          <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight">My Subjects</h2>
-          <p className="text-[11px] text-slate-450 dark:text-slate-500 font-semibold mt-1">All subjects you are enrolled in this academic year.</p>
-        </div>
-        
-        {/* Year Dropdown */}
-        <div className="shrink-0 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/[0.08] text-slate-555 dark:text-slate-400 px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm">
-          <span>Academic Year 2026</span>
-          <span className="text-[10px] text-slate-400">▼</span>
-        </div>
+    <div style={{ fontFamily: SORA }} className="w-full max-w-4xl mx-auto space-y-5 text-left pb-10">
+      <PageHeader icon={<FaBook />} title="My Subjects" subtitle="Chapters, notes and progress for each subject" />
+
+      {/* Metrics */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        {[
+          { label: "Subjects", value: metrics.total, tone: "purple", icon: <FaBookOpen /> },
+          { label: "Active", value: metrics.active, tone: "emerald", icon: <FaClipboardCheck /> },
+          { label: "Progress", value: `${metrics.avgProgress}%`, tone: "blue", icon: <FaChartPie /> }
+        ].map((m) => (
+          <div key={m.label} className={`${CARD} p-3.5 sm:p-4`}>
+            <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm ${TONES[m.tone].soft}`}>{m.icon}</span>
+            <p className="mt-2.5 text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-none">{m.value}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">{m.label}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Metrics Stats Row Grid */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        
-        {/* Card 1: Total Subjects */}
-        <div className="relative bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-2xl p-2.5 sm:p-4 shadow-sm overflow-hidden flex flex-col justify-between">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-500/10 text-[#7C3AED] border border-[#7C3AED]/25 flex items-center justify-center mb-1.5 sm:mb-2 shrink-0">
-            <FaBookOpen className="text-xs" />
-          </div>
-          <div>
-            <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">{metrics.total}</p>
-            <p className="text-[8px] sm:text-[10px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wider truncate">Total Subjects</p>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-purple-600 dark:bg-purple-500" />
-        </div>
-
-        {/* Card 2: Active Subjects */}
-        <div className="relative bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-2xl p-2.5 sm:p-4 shadow-sm overflow-hidden flex flex-col justify-between">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 flex items-center justify-center mb-1.5 sm:mb-2 shrink-0">
-            <FaClipboardCheck className="text-xs" />
-          </div>
-          <div>
-            <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">{metrics.active}</p>
-            <p className="text-[8px] sm:text-[10px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wider truncate">Active Subjects</p>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-500" />
-        </div>
-
-        {/* Card 3: Average Progress */}
-        <div className="relative bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-2xl p-2.5 sm:p-4 shadow-sm overflow-hidden flex flex-col justify-between">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/25 flex items-center justify-center mb-1.5 sm:mb-2 shrink-0">
-            <FaChartPie className="text-xs" />
-          </div>
-          <div>
-            <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">{metrics.avgProgress}%</p>
-            <p className="text-[8px] sm:text-[10px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wider truncate">Avg Progress</p>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-500" />
-        </div>
-
-      </div>
-
-      {/* Filter and Search Bar Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1 sm:py-2">
-        {/* Search input bar */}
-        <div className="relative flex-1 max-w-md">
-          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-405 dark:text-slate-500 text-xs" />
+      {/* Search + filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative flex-1">
+          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
           <input
-            type="text"
-            placeholder="Search subjects or teachers..."
+            type="search"
+            placeholder="Search subject or teacher"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-2xl pl-10 pr-10 py-2.5 sm:py-3 text-xs font-bold focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition-all placeholder:text-slate-400"
+            className={`${INPUT} pl-10 pr-10`}
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center cursor-pointer"
             >
               <FaTimes className="text-xs" />
             </button>
           )}
         </div>
-
-        {/* Status toggle pill switcher */}
-        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#0B132A] p-1.5 rounded-2xl border border-slate-250/60 dark:border-white/[0.06] select-none self-start sm:self-auto">
-          {["All", "Active", "Completed"].map((filter) => {
-            const isActive = activeFilter === filter;
-            return (
-              <button
-                key={filter}
-                onClick={() => setActiveFilter(filter)}
-                className={`px-3 sm:px-4.5 py-1.5 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-[#2563EB] text-white shadow-sm"
-                    : "text-slate-505 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                {filter}
-              </button>
-            );
-          })}
-        </div>
+        <Segmented
+          value={activeFilter}
+          onChange={setActiveFilter}
+          options={["All", "Active", "Completed"].map((f) => ({ value: f, label: f }))}
+        />
       </div>
 
-      {/* Subject Cards list */}
+      {/* Subject cards */}
       {filteredSubjects.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredSubjects.map((sub) => {
             const visuals = getSubjectVisuals(sub.name);
+            const tone = TONES[visuals.tone];
+            const chapters = sub.chaptersCount || sub.chaptersList?.length || 0;
             return (
-              <div
-                key={sub._id}
-                className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] hover:border-slate-350 dark:hover:border-white/15 rounded-2.5xl sm:rounded-3xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200"
-              >
-                {/* Header Section */}
-                <div className="flex items-center justify-between gap-4 mb-4 select-none">
-                  <div className="flex items-center gap-3">
-                    {/* Dynamic Icon Box */}
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visuals.style}`}>
-                      {visuals.icon}
+              <article key={sub._id} className={`${CARD} p-4 sm:p-5`}>
+                <div className="flex items-start gap-3">
+                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center text-base shrink-0 ${tone.soft}`}>
+                    {visuals.icon}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-base font-bold text-slate-900 dark:text-white truncate">{sub.name}</p>
+                      <Pill tone={sub.status === "Completed" ? "emerald" : "purple"}>{sub.status}</Pill>
                     </div>
-                    <div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">{sub.name}</h3>
-                      <div className="flex items-center gap-2 mt-1">
-                        <p className="text-[10px] text-slate-450 dark:text-slate-500 font-bold flex items-center gap-1.5">
-                          <FaUser className="text-[9px]" /> Teacher: {sub.teacher?.name || "Lovely Coder"}
-                        </p>
-                        <span className="text-[9px] font-black px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 select-none">
-                          {sub.status.toUpperCase()}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Link arrow */}
-                  <div className="flex items-center gap-3">
-                    <FaChevronRight className="text-slate-400 text-xs shrink-0 cursor-pointer" />
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+                      <FaUser className="text-[10px] shrink-0" /> {sub.teacher?.name || "No teacher assigned"}
+                    </p>
                   </div>
                 </div>
 
-                {/* Progress Bar slider section */}
-                <div className="py-2.5">
-                  <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-505 dark:text-slate-400 mb-2">
-                    <span>Progress</span>
-                    <span>{sub.progress}%</span>
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Syllabus progress</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{sub.progress}%</span>
                   </div>
-                  <div className="w-full h-2 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ${visuals.progressColor}`}
-                      style={{ width: `${sub.progress}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={sub.progress} tone={visuals.tone} />
                 </div>
 
-                {/* Inner stats row */}
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-3 mt-3 pt-3 border-t border-slate-100 dark:border-white/5 text-[10px] text-slate-500 dark:text-slate-400 font-black">
-                  
-                  {/* Stat 1: Chapters */}
-                  <div
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
                     onClick={() => openStudentChapters(sub)}
-                    className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-2 sm:p-2.5 rounded-xl flex flex-col xs:flex-row items-start xs:items-center gap-1.5 sm:gap-2.5 cursor-pointer hover:border-purple-500/30 transition-all min-w-0 overflow-hidden"
-                    title="Click to view chapter list & syllabus"
+                    className="h-11 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-500/40 text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center shrink-0 ${visuals.style}`}>
-                      <FaBook className="text-[10px] sm:text-xs" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[8px] sm:text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wide leading-none flex items-center gap-1 truncate">
-                        Chapters <FaExternalLinkAlt className="text-[6px] text-[#7C3AED] shrink-0" />
-                      </p>
-                      <p className="text-[10px] sm:text-xs font-black text-purple-600 dark:text-purple-400 mt-1 leading-tight truncate">
-                        {sub.chaptersCount || sub.chaptersList?.length || 0} Total
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Stat 2: Notes */}
-                  <div
+                    <FaBook className={`text-xs ${tone.text}`} /> {chapters} {chapters === 1 ? "chapter" : "chapters"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openStudentNotes(sub)}
-                    className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-2 sm:p-2.5 rounded-xl flex flex-col xs:flex-row items-start xs:items-center gap-1.5 sm:gap-2.5 cursor-pointer hover:border-purple-500/30 transition-all min-w-0 overflow-hidden"
-                    title="Click to view uploaded notes"
+                    className="h-11 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-500/40 text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center shrink-0 ${visuals.style}`}>
-                      <FaBookOpen className="text-[10px] sm:text-xs" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[8px] sm:text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wide leading-none flex items-center gap-1 truncate">
-                        Notes <FaExternalLinkAlt className="text-[6px] text-[#7C3AED] shrink-0" />
-                      </p>
-                      <p className="text-[10px] sm:text-xs font-black text-purple-600 dark:text-purple-400 mt-1 leading-tight truncate">
-                        {sub.notesCount} {sub.notesCount === 1 ? "Note" : "Notes"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Stat 3: Next Class */}
-                  <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/[0.04] p-2 sm:p-2.5 rounded-xl flex flex-col xs:flex-row items-start xs:items-center gap-1.5 sm:gap-2.5 min-w-0 overflow-hidden">
-                    <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center shrink-0 ${visuals.style}`}>
-                      <FaCalendarAlt className="text-[10px] sm:text-xs" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[8px] sm:text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wide leading-none truncate">Next Class</p>
-                      <p className="text-[9px] sm:text-xs font-black text-slate-900 dark:text-white mt-1 leading-tight break-words" title={sub.nextClass}>
-                        {sub.nextClass}
-                      </p>
-                    </div>
-                  </div>
-
+                    <FaRegFileAlt className={`text-xs ${tone.text}`} /> {sub.notesCount} {sub.notesCount === 1 ? "note" : "notes"}
+                  </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       ) : (
-        <div className="text-center py-20 bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/[0.08] rounded-3xl p-8 select-none">
-          <FaBookOpen className="text-slate-300 dark:text-slate-700 text-5xl mx-auto mb-4" />
-          <p className="text-xs text-slate-450 dark:text-slate-400 font-black">No enrolled subjects match your filter or search query.</p>
-          <button
-            onClick={() => { setSearchQuery(""); setActiveFilter("All"); }}
-            className="mt-4 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
-          >
-            Clear Filters
-          </button>
-        </div>
+        <EmptyState
+          icon={<FaBookOpen />}
+          title={decoratedSubjects.length === 0 ? "No subjects yet" : "No subjects match"}
+          subtitle={
+            decoratedSubjects.length === 0
+              ? "Subjects will appear here once your school assigns them to your class."
+              : "Try a different search or filter."
+          }
+          action={
+            decoratedSubjects.length > 0 && (
+              <button
+                type="button"
+                onClick={() => { setSearchQuery(""); setActiveFilter("All"); }}
+                className="h-11 px-5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-purple-600/25 cursor-pointer"
+              >
+                Clear filters
+              </button>
+            )
+          }
+        />
       )}
 
-      {/* Student Notes Overlay Modal */}
-      {notesModalSubject && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5">
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {notesModalSubject.name} - Class Notes
-                </h3>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
-                  Uploaded by Teacher
-                </p>
-              </div>
-              <button
-                onClick={() => setNotesModalSubject(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-bold transition cursor-pointer"
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {loadingStudentNotes ? (
-                <div className="py-12 text-center text-slate-400 text-xs font-bold">
-                  Fetching notes...
-                </div>
-              ) : studentNotes.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <FaBookOpen className="text-3xl text-purple-400 mx-auto mb-1" />
-                  <p className="text-xs font-bold text-slate-700 dark:text-white">No notes uploaded for your class yet.</p>
-                  <p className="text-[10px]">Your teacher will upload chapter PDFs & study photos here.</p>
-                </div>
-              ) : (
-                studentNotes.map((note) => (
-                  <div
-                    key={note._id}
-                    className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/5 space-y-2 hover:border-purple-500/30 transition"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        {note.fileType === "pdf" ? (
-                          <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center font-black text-xs shrink-0">
-                            <FaFilePdf />
-                          </div>
-                        ) : note.fileType === "image" ? (
-                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-black text-xs shrink-0">
-                            <FaFileImage />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center font-black text-xs shrink-0">
-                            <FaFileAlt />
-                          </div>
-                        )}
-                        <div>
-                          <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">{note.title}</h4>
-                          <p className="text-[9px] text-slate-400 font-semibold mt-0.5">
-                            {note.className} &bull; Section {note.section}
-                          </p>
-                        </div>
-                      </div>
-
-                      {note.fileUrl && (
-                        <button
-                          type="button"
-                          onClick={() => downloadFile(note.fileUrl, note.fileName || note.title)}
-                          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[10px] font-black flex items-center gap-1.5 shrink-0 transition cursor-pointer"
-                        >
-                          <FaDownload className="text-[8px]" /> Download
-                        </button>
-                      )}
-                    </div>
-
-                    {note.description && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium pl-1">
-                        {note.description}
+      {/* Notes sheet */}
+      <Sheet
+        open={!!notesModalSubject}
+        onClose={() => setNotesModalSubject(null)}
+        title={`${notesModalSubject?.name || ""} notes`}
+        subtitle="Uploaded by your teacher"
+      >
+        {loadingStudentNotes ? (
+          <div className="space-y-2">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        ) : studentNotes.length === 0 ? (
+          <div className="py-10 text-center">
+            <FaBookOpen className="text-3xl text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">No notes yet</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Your teacher will upload PDFs and photos here.</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {studentNotes.map((note) => {
+              const kind = note.fileType === "pdf" ? { icon: <FaFilePdf />, tone: "rose" } : note.fileType === "image" ? { icon: <FaFileImage />, tone: "emerald" } : { icon: <FaFileAlt />, tone: "blue" };
+              return (
+                <div key={note._id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
+                  <div className="flex items-center gap-3">
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONES[kind.tone].soft}`}>{kind.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{note.title}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {[note.className, note.section && `Section ${note.section}`].filter(Boolean).join(" · ")}
                       </p>
+                    </div>
+                    {note.fileUrl && (
+                      <button
+                        type="button"
+                        onClick={() => downloadFile(note.fileUrl, note.fileName || note.title)}
+                        aria-label={`Download ${note.title}`}
+                        className="h-10 px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+                      >
+                        <FaDownload className="text-[10px]" /> Save
+                      </button>
                     )}
                   </div>
-                ))
-              )}
-            </div>
+                  {note.description && (
+                    <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{note.description}</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        </div>
-      )}
+        )}
+      </Sheet>
 
-      {/* Student Chapters Overlay Modal */}
-      {chaptersModalSubject && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-            
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5">
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <FaBookOpen className="text-purple-600 dark:text-purple-400 text-sm" />
-                  {chaptersModalSubject.name} — Syllabus & Chapters
-                </h3>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
-                  {studentChapters.length} {studentChapters.length === 1 ? "Chapter" : "Chapters"} Configured by Admin / Teacher
-                </p>
-              </div>
-              <button
-                onClick={() => setChaptersModalSubject(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-bold transition cursor-pointer"
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            {/* Chapters List */}
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {loadingStudentChapters ? (
-                <div className="py-12 text-center text-slate-400 text-xs font-bold">
-                  Fetching chapter details...
-                </div>
-              ) : studentChapters.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <FaBook className="text-3xl text-purple-400 mx-auto mb-1" />
-                  <p className="text-xs font-bold text-slate-700 dark:text-white">No chapters configured for this subject yet.</p>
-                  <p className="text-[10px]">Your teacher or admin will add chapter titles & descriptions here.</p>
-                </div>
-              ) : (
-                studentChapters.map((ch, idx) => {
-                  const chNo = ch.chapterNo || idx + 1;
-                  const title = ch.title || ch.name || `Chapter ${chNo}`;
-                  const desc = ch.description || "No description provided.";
-                  const status = ch.status || "Not Started";
-
-                  let statusBadge = "bg-slate-500/10 text-slate-500 border-slate-500/20";
-                  if (status === "Completed") {
-                    statusBadge = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
-                  } else if (status === "In Progress") {
-                    statusBadge = "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20";
-                  }
-
-                  return (
-                    <div
-                      key={ch._id || idx}
-                      className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/5 space-y-2.5 hover:border-purple-500/30 transition"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-xl bg-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
-                            {chNo}
-                          </span>
-                          <div>
-                            <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">
-                              {title}
-                            </h4>
-                            <p className="text-[9px] text-slate-400 font-semibold mt-0.5">
-                              Chapter {chNo}
-                            </p>
-                          </div>
-                        </div>
-
-                        <span className={`text-[9px] font-black px-2.5 py-0.5 rounded-md border ${statusBadge}`}>
-                          {status}
-                        </span>
+      {/* Chapters sheet */}
+      <Sheet
+        open={!!chaptersModalSubject}
+        onClose={() => setChaptersModalSubject(null)}
+        title={`${chaptersModalSubject?.name || ""} syllabus`}
+        subtitle={`${studentChapters.length} ${studentChapters.length === 1 ? "chapter" : "chapters"}`}
+      >
+        {loadingStudentChapters ? (
+          <div className="space-y-2">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        ) : studentChapters.length === 0 ? (
+          <div className="py-10 text-center">
+            <FaBook className="text-3xl text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">No chapters added yet</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Your teacher will add the syllabus here.</p>
+          </div>
+        ) : (
+          <ol className="space-y-2">
+            {studentChapters.map((ch, idx) => {
+              const chNo = ch.chapterNo || idx + 1;
+              const title = ch.title || ch.name || `Chapter ${chNo}`;
+              const status = ch.status || "Not Started";
+              const done = status === "Completed";
+              return (
+                <li key={ch._id || idx} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
+                  <div className="flex items-start gap-3">
+                    <span className={`w-9 h-9 rounded-xl text-sm font-black flex items-center justify-center shrink-0 ${done ? "bg-emerald-500 text-white" : "bg-purple-500/10 text-purple-600 dark:text-purple-300"}`}>
+                      {done ? <FaCheck className="text-xs" /> : chNo}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">{title}</p>
+                        <Pill tone={chapterStatusTone(status)} className="shrink-0">{status}</Pill>
                       </div>
-
-                      {/* Description */}
-                      <div className="pt-0.5">
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed font-medium bg-white dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200/60 dark:border-white/5">
-                          {desc}
-                        </p>
-                      </div>
-
-                      {/* Topics */}
+                      {ch.description && (
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{ch.description}</p>
+                      )}
                       {ch.topics && ch.topics.length > 0 && (
-                        <div className="pt-1 select-none">
-                          <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider mb-1.5">Topics Covered:</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {ch.topics.map((tp, tIdx) => (
-                              <span
-                                key={tIdx}
-                                className={`text-[9px] font-bold px-2.5 py-1 rounded-lg border ${
-                                  tp.completed
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                    : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10"
-                                }`}
-                              >
-                                {tp.completed ? "✓ " : "• "}{tp.title}
-                              </span>
-                            ))}
-                          </div>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {ch.topics.map((tp, tIdx) => (
+                            <span
+                              key={tIdx}
+                              className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
+                                tp.completed
+                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10"
+                              }`}
+                            >
+                              {tp.completed ? "✓ " : ""}{tp.title}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Sheet>
     </div>
   );
 }

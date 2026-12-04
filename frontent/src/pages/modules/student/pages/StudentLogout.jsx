@@ -40,7 +40,7 @@ function StudentLogout() {
       <div className="flex items-center gap-3 select-none">
         <button 
           onClick={() => navigate(-1)} 
-          className="w-10 h-10 rounded-full bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-350 hover:border-slate-355 dark:hover:border-white/15 flex items-center justify-center transition-all cursor-pointer"
+          className="w-10 h-10 rounded-full bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-355 dark:hover:border-white/15 flex items-center justify-center transition-all cursor-pointer"
         >
           <FaArrowLeft className="text-xs" />
         </button>
@@ -65,7 +65,7 @@ function StudentLogout() {
         <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
           Logout from TeachHub?
         </h2>
-        <p className="text-xs text-slate-450 dark:text-slate-400 font-semibold max-w-sm mt-2 leading-relaxed">
+        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold max-w-sm mt-2 leading-relaxed">
           You will be logged out from your account and need to login again to access your dashboard.
         </p>
       </div>
@@ -84,7 +84,7 @@ function StudentLogout() {
             </div>
             <div>
               <h4 className="text-xs font-black text-slate-805 dark:text-white leading-snug">Your account will be secure</h4>
-              <p className="text-[10px] text-slate-450 dark:text-slate-500 font-semibold mt-0.5">Your data and privacy will remain protected.</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Your data and privacy will remain protected.</p>
             </div>
           </div>
 
@@ -95,7 +95,7 @@ function StudentLogout() {
             </div>
             <div>
               <h4 className="text-xs font-black text-slate-805 dark:text-white leading-snug">You can login anytime</h4>
-              <p className="text-[10px] text-slate-450 dark:text-slate-500 font-semibold mt-0.5">Login again with your credentials to continue.</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Login again with your credentials to continue.</p>
             </div>
           </div>
 
@@ -106,7 +106,7 @@ function StudentLogout() {
             </div>
             <div>
               <h4 className="text-xs font-black text-slate-805 dark:text-white leading-snug">Your app data will be saved</h4>
-              <p className="text-[10px] text-slate-450 dark:text-slate-500 font-semibold mt-0.5">All your data will be available after login.</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-500 font-semibold mt-0.5">All your data will be available after login.</p>
             </div>
           </div>
         </div>

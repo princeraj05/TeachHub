@@ -525,22 +525,22 @@ function SchoolDetails() {
                 {/* Badges row */}
                 <div className="flex flex-wrap gap-1.5 select-none">
                   {school.affiliation && (
-                    <span className="bg-blue-500/10 text-blue-600 dark:text-blue-455 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-blue-500/15">
+                    <span className="bg-blue-500/10 text-blue-600 dark:text-blue-500 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-blue-500/15">
                       {school.affiliation}
                     </span>
                   )}
                   {school.coEducational && (
-                    <span className="bg-purple-500/10 text-purple-605 dark:text-purple-450 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-purple-500/15">
+                    <span className="bg-purple-500/10 text-purple-605 dark:text-purple-500 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-purple-500/15">
                       {school.coEducational}
                     </span>
                   )}
                   {school.schoolOperationType && (
-                    <span className="bg-emerald-500/10 text-emerald-606 dark:text-emerald-455 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-emerald-500/15">
+                    <span className="bg-emerald-500/10 text-emerald-606 dark:text-emerald-500 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-emerald-500/15">
                       {school.schoolOperationType}
                     </span>
                   )}
                   {school.category && (
-                    <span className="bg-amber-500/10 text-amber-606 dark:text-amber-455 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-amber-500/15">
+                    <span className="bg-amber-500/10 text-amber-606 dark:text-amber-500 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border border-amber-500/15">
                       {school.category}
                     </span>
                   )}
@@ -637,7 +637,7 @@ function SchoolDetails() {
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">About our school</h3>
                   <div 
                     dangerouslySetInnerHTML={{ __html: school.description }} 
-                    className="text-xs text-slate-655 dark:text-slate-350 leading-relaxed font-semibold whitespace-pre-line prose dark:prose-invert max-w-none" 
+                    className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-semibold whitespace-pre-line prose dark:prose-invert max-w-none" 
                   />
                 </div>
               )}
@@ -659,7 +659,7 @@ function SchoolDetails() {
               {/* Key Features */}
               <div className="bg-white dark:bg-[#0B132A] border border-slate-200/60 dark:border-white/10 p-6 rounded-3xl shadow-md">
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Key Features</h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-655 dark:text-slate-355 font-semibold">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-355 font-semibold">
                   {[
                     "Modern Classrooms & Smart Learning",
                     "Well Equipped Science & Computer Laboratories",
@@ -686,19 +686,19 @@ function SchoolDetails() {
                 <div className="grid grid-cols-2 gap-3 select-none">
                   <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] p-3.5 rounded-2xl">
                     <p className="text-lg font-black text-slate-800 dark:text-white leading-none">{(school.totalStudents ?? 0).toLocaleString()}</p>
-                    <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Students</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Students</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] p-3.5 rounded-2xl">
                     <p className="text-lg font-black text-slate-800 dark:text-white leading-none">{(school.totalTeachers ?? 0).toLocaleString()}</p>
-                    <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Teachers</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Teachers</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] p-3.5 rounded-2xl">
                     <p className="text-lg font-black text-slate-800 dark:text-white leading-none">{(school.totalClasses ?? 0).toLocaleString()}</p>
-                    <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Classes</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Classes</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] p-3.5 rounded-2xl">
                     <p className="text-lg font-black text-slate-800 dark:text-white leading-none">{(school.totalEvents ?? 0).toLocaleString()}</p>
-                    <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Events</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold mt-1.5 uppercase tracking-wider">Events</p>
                   </div>
                 </div>
               </div>
@@ -745,8 +745,8 @@ function SchoolDetails() {
                       {upcomingEvents.map((ev) => (
                         <div key={ev._id} className="p-4 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] rounded-2xl hover:border-slate-300 dark:hover:border-white/10 transition">
                           <h5 className="text-xs font-black text-slate-800 dark:text-white leading-snug">{ev.title}</h5>
-                          {ev.subtitle && <p className="text-[9px] font-bold text-[#7C3AED] dark:text-[#38BDF8] uppercase tracking-wide mt-0.5">{ev.subtitle}</p>}
-                          <div className="flex items-center gap-3 text-[9px] text-slate-400 font-bold mt-2 select-none">
+                          {ev.subtitle && <p className="text-[11px] font-bold text-[#7C3AED] dark:text-[#38BDF8] uppercase tracking-wide mt-0.5">{ev.subtitle}</p>}
+                          <div className="flex items-center gap-3 text-[11px] text-slate-400 font-bold mt-2 select-none">
                             <span className="flex items-center gap-1"><FaCalendarAlt /> {new Date(ev.eventDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
                             <span className="flex items-center gap-1"><FaClock /> {ev.eventTime}</span>
                           </div>
@@ -758,13 +758,13 @@ function SchoolDetails() {
                 
                 {completedEvents.length > 0 && (
                   <div>
-                    <h4 className="text-[10px] font-extrabold uppercase text-slate-400 dark:text-slate-550 tracking-widest mb-3">Completed Events</h4>
+                    <h4 className="text-[10px] font-extrabold uppercase text-slate-400 dark:text-slate-600 tracking-widest mb-3">Completed Events</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {completedEvents.map((ev) => (
                         <div key={ev._id} className="p-4 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/40 dark:border-white/[0.04] rounded-2xl hover:border-slate-300 dark:hover:border-white/10 transition">
                           <h5 className="text-xs font-black text-slate-800 dark:text-white leading-snug">{ev.title}</h5>
-                          {ev.subtitle && <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mt-0.5">{ev.subtitle}</p>}
-                          <div className="flex items-center gap-3 text-[9px] text-slate-400 font-bold mt-2 select-none">
+                          {ev.subtitle && <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mt-0.5">{ev.subtitle}</p>}
+                          <div className="flex items-center gap-3 text-[11px] text-slate-400 font-bold mt-2 select-none">
                             <span className="flex items-center gap-1"><FaCalendarAlt /> {new Date(ev.eventDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
                             <span className="flex items-center gap-1"><FaClock /> {ev.eventTime}</span>
                           </div>
@@ -816,17 +816,17 @@ function SchoolDetails() {
                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">{school.principalName}</h2>
                     <span className="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] shadow-sm"><FaCheckCircle /></span>
                   </div>
-                  <p className="text-xs text-slate-455 dark:text-slate-500 font-bold uppercase mt-0.5">{school.principalDesignation || (school.name ? `Principal, ${school.name}` : "Principal")}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase mt-0.5">{school.principalDesignation || (school.name ? `Principal, ${school.name}` : "Principal")}</p>
                 </div>
 
                 {school.principalIntroduction && (
-                  <p className="text-xs text-slate-655 dark:text-slate-350 leading-relaxed font-semibold italic">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-semibold italic">
                     "{school.principalIntroduction}"
                   </p>
                 )}
 
                 {/* Contact information list */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs text-slate-550 dark:text-slate-400 font-bold pt-3 border-t border-slate-100 dark:border-white/5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400 font-bold pt-3 border-t border-slate-100 dark:border-white/5">
                   {school.principalEmail && (
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-400 text-[10px] shrink-0">✉️</span>
@@ -849,7 +849,7 @@ function SchoolDetails() {
               </div>
               
               {/* Quote details block */}
-              <div className="w-full md:w-[240px] bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/[0.04] p-4.5 rounded-2xl self-stretch flex flex-col justify-between shrink-0 relative">
+              <div className="w-full md:w-[240px] bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/[0.04] p-5 rounded-2xl self-stretch flex flex-col justify-between shrink-0 relative">
                 <FaQuoteLeft className="text-slate-200 dark:text-white/5 text-4xl absolute top-3 left-3 pointer-events-none" />
                 <p className="text-xs text-slate-600 dark:text-slate-400 font-semibold relative z-10 leading-relaxed italic pt-2">
                   "Education is the most powerful weapon which you can use to change the world."
@@ -867,7 +867,7 @@ function SchoolDetails() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">Our Faculty & Teachers</h3>
-                <p className="text-xs text-slate-450 dark:text-slate-500 font-semibold mt-0.5">Meet the highly qualified teachers at {school.name}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-500 font-semibold mt-0.5">Meet the highly qualified teachers at {school.name}</p>
               </div>
               
               {/* Search & Filters */}
@@ -879,7 +879,7 @@ function SchoolDetails() {
                     placeholder="Search teachers..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8 pr-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-850 dark:text-white placeholder-slate-450 focus:outline-none focus:ring-1 focus:ring-purple-500/30"
+                    className="pl-8 pr-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-800 dark:text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/30"
                   />
                 </div>
                 
@@ -887,7 +887,7 @@ function SchoolDetails() {
                 <select
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
-                  className="px-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-350 focus:outline-none cursor-pointer"
+                  className="px-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer"
                 >
                   <option value="All">All Subjects</option>
                   {availableSubjects.map((sub, idx) => (
@@ -899,7 +899,7 @@ function SchoolDetails() {
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="px-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-350 focus:outline-none cursor-pointer"
+                  className="px-3 py-2 bg-white dark:bg-[#0B132A] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer"
                 >
                   <option value="All">All Classes</option>
                   {availableClasses.map((cls, idx) => (
@@ -932,19 +932,19 @@ function SchoolDetails() {
                           {teacher.rating && <span className="text-[10px] text-amber-500 font-extrabold flex items-center gap-0.5">★ {teacher.rating.toFixed(1)}</span>}
                         </h4>
                         
-                        <p className="text-xs text-slate-455 dark:text-slate-500 font-bold">
+                        <p className="text-xs text-slate-500 dark:text-slate-500 font-bold">
                           {teacher.qualification ? `${teacher.qualification} Teacher` : "Senior Teacher"}
                         </p>
 
                         {/* Subject Badges */}
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           {(teacher.subjects || []).map((sub, idx) => (
-                            <span key={idx} className="bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border border-purple-500/15">
+                            <span key={idx} className="bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded border border-purple-500/15">
                               {sub.name}
                             </span>
                           ))}
                           {teacher.classes && teacher.classes.length > 0 && (
-                            <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500">
+                            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
                               Classes: {teacher.classes.map(c => `${c.name}${c.section ? ` ${c.section}` : ""}`).join(", ")}
                             </span>
                           )}
@@ -954,14 +954,14 @@ function SchoolDetails() {
 
                     {/* Teacher contact & details */}
                     <div className="flex flex-col sm:items-end gap-3.5 self-stretch sm:self-auto shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/5">
-                      <div className="text-xs text-slate-555 dark:text-slate-450 font-bold space-y-1 text-left sm:text-right">
+                      <div className="text-xs text-slate-600 dark:text-slate-500 font-bold space-y-1 text-left sm:text-right">
                         <p className="flex items-center gap-1.5 sm:justify-end"><span>✉️</span> {teacher.email}</p>
                         {teacher.phoneNumber && <p className="flex items-center gap-1.5 sm:justify-end"><span>📞</span> {teacher.phoneNumber}</p>}
                       </div>
                       
                       <button
                         onClick={() => setSelectedTeacher(teacher)}
-                        className="border border-slate-200/60 dark:border-white/10 text-slate-655 dark:text-slate-350 py-2 px-4 rounded-xl text-xs font-bold transition hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer text-center select-none"
+                        className="border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-300 py-2 px-4 rounded-xl text-xs font-bold transition hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer text-center select-none"
                       >
                         View Profile
                       </button>
@@ -970,7 +970,7 @@ function SchoolDetails() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 bg-slate-50/50 dark:bg-white/[0.01] border border-slate-150 dark:border-white/5 rounded-3xl">
+              <div className="text-center py-12 bg-slate-50/50 dark:bg-white/[0.01] border border-slate-100 dark:border-white/5 rounded-3xl">
                 <FaChalkboardTeacher className="text-slate-355 dark:text-slate-700 text-4xl mx-auto mb-3" />
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-bold italic">No teachers found matching your filters.</p>
               </div>
@@ -1007,7 +1007,7 @@ function SchoolDetails() {
                   {selectedTeacher.name}
                   <span className="text-xs text-amber-500 font-extrabold">★ {selectedTeacher.rating?.toFixed(1) || "4.8"}</span>
                 </h3>
-                <p className="text-xs text-slate-455 dark:text-slate-500 font-bold uppercase mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase mt-0.5">
                   {selectedTeacher.qualification || "Qualification: Not specified"}
                 </p>
                 <p className="text-[10px] text-slate-400 font-semibold">Teacher ID: {selectedTeacher.employeeId || "T-0128"}</p>
@@ -1021,23 +1021,23 @@ function SchoolDetails() {
                 <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2">Professional Details</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Experience</p>
+                    <p className="text-slate-400 font-bold uppercase text-[11px] tracking-wider">Experience</p>
                     <p className="text-slate-800 dark:text-white font-extrabold mt-0.5">{selectedTeacher.experience || "8+ Years"}</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Joining Date</p>
+                    <p className="text-slate-400 font-bold uppercase text-[11px] tracking-wider">Joining Date</p>
                     <p className="text-slate-800 dark:text-white font-extrabold mt-0.5">
                       {selectedTeacher.joiningDate ? new Date(selectedTeacher.joiningDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : "12 Jul 2021"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Teaching Subjects</p>
+                    <p className="text-slate-400 font-bold uppercase text-[11px] tracking-wider">Teaching Subjects</p>
                     <p className="text-slate-800 dark:text-white font-extrabold mt-0.5">
                       {(selectedTeacher.subjects || []).map(s => s.name).join(", ") || "All Subjects"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Assigned Classes</p>
+                    <p className="text-slate-400 font-bold uppercase text-[11px] tracking-wider">Assigned Classes</p>
                     <p className="text-slate-800 dark:text-white font-extrabold mt-0.5">
                       {selectedTeacher.classes && selectedTeacher.classes.length > 0
                         ? selectedTeacher.classes.map(c => `${c.name}${c.section ? ` ${c.section}` : ""}`).join(", ")
@@ -1050,7 +1050,7 @@ function SchoolDetails() {
               {/* Personal/Contact Details */}
               <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/[0.04] p-4 rounded-2xl space-y-3 text-xs">
                 <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2">Contact Details</h4>
-                <div className="space-y-2 font-bold text-slate-655 dark:text-slate-350">
+                <div className="space-y-2 font-bold text-slate-600 dark:text-slate-300">
                   <p className="flex items-center gap-2"><span>✉️</span> <span className="font-semibold text-slate-400">Email:</span> {selectedTeacher.email}</p>
                   <p className="flex items-center gap-2"><span>📞</span> <span className="font-semibold text-slate-400">Phone:</span> {selectedTeacher.phoneNumber || "Not provided"}</p>
                   {selectedTeacher.dob && <p className="flex items-center gap-2"><span>🎂</span> <span className="font-semibold text-slate-400">DOB:</span> {selectedTeacher.dob}</p>}
@@ -1111,7 +1111,7 @@ function SchoolDetails() {
 
               <form onSubmit={handleJoinSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-widest mb-2">Select Role</label>
+                  <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-600 uppercase tracking-widest mb-2">Select Role</label>
                   <div className={`grid ${gridColsClass} gap-3`}>
                     {showStudent && (
                       <button

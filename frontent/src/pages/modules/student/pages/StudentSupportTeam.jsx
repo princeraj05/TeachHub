@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FaTicketAlt, FaLifeRing } from "react-icons/fa";
 import SupportDepartmentLanding from "../../../../components/SupportDepartmentLanding";
 import CreateSupportTicketModal from "../../../../components/CreateSupportTicketModal";
 import RequesterTicketHistory from "../../../../components/RequesterTicketHistory";
+import { SORA, CARD } from "../components/studentTheme";
 
 export default function StudentSupportTeam() {
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
@@ -15,31 +16,28 @@ export default function StudentSupportTeam() {
   };
 
   return (
-    <div className="space-y-6 font-sans">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#7C3AED] to-[#38BDF8] rounded-3xl p-6 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl shrink-0">
-            <FaLifeRing />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight">TeachHub Support Team</h1>
-            <p className="text-xs text-white/80 font-semibold mt-0.5">
-              Official TeachHub platform assistance for onboarding and technical issues.
-            </p>
-          </div>
+    <div style={{ fontFamily: SORA }} className="max-w-5xl mx-auto space-y-5 pb-10 text-left">
+      <section className={`${CARD} p-5 flex flex-col sm:flex-row sm:items-center gap-4`}>
+        <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white text-xl flex items-center justify-center shadow-lg shadow-purple-600/25 shrink-0">
+          <FaLifeRing />
+        </span>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">App support team</h1>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            Problem with the app or your account? Raise a ticket and our team will reply here.
+          </p>
         </div>
         <button
+          type="button"
           onClick={() => {
             setSelectedDepartment(null);
             setIsTicketModalOpen(true);
           }}
-          className="px-5 py-2.5 rounded-xl bg-white text-[#7C3AED] hover:bg-slate-100 font-extrabold text-xs shadow-md transition shrink-0 cursor-pointer flex items-center gap-2"
+          className="h-11 px-5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 shrink-0 cursor-pointer transition active:scale-[0.98]"
         >
-          <FaTicketAlt />
-          <span>+ Create Support Ticket</span>
+          <FaTicketAlt /> New ticket
         </button>
-      </div>
+      </section>
 
       {/* Department Selection Landing */}
       <SupportDepartmentLanding
