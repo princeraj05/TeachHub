@@ -1,0 +1,1 @@
+import{j as r}from"./index-DTimKVwd.js";import{U as t}from"./UserProfile-DPjrsrGn.js";import"./icons-BzMQPkj9.js";import"./recharts-Cy39shh8.js";import"./firebase-88jjFPAs.js";import"./ProfilePhotoCropModal-D4X6XePg.js";const o="'Sora', sans-serif";function p(){return r.jsx("div",{style:{fontFamily:o},className:"max-w-4xl mx-auto py-2",children:r.jsx(t,{})})}export{p as default};
